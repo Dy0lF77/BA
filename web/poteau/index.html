@@ -1,0 +1,917 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="../favicon.png" type="image/png">
+<title>Calculette BA · Poteau</title>
+<meta name="description" content="Calculette BA : dimensionnement d'un poteau en compression centrée selon l'Eurocode 2 et la méthode simplifiée des Recommandations professionnelles, avec note de calcul.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Lato:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout : feuille de plan (comme mhenni.tn) — saisie à gauche, résultat (coupe + élévation) à droite, note de calcul pleine largeur */
+:root{
+  --paper:#F2F4F3; --sheet:#FBFCFB; --ink:#16202B; --muted:#56616C;
+  --line:#CBD3D9; --grid:rgba(31,79,160,.07); --accent:#1F4FA0; --accent-ink:#FFFFFF; --rebar:#B5552C;
+  --concrete:#DDE2E5; --steel:#1B2A38; --ok:#2E7D4F; --warn:#A8620A; --bad:#B3261E;
+  --ok-bg:#E5F2EA; --warn-bg:#FBF0DC; --bad-bg:#FBE7E5;
+  --f-display:"Barlow Condensed","Arial Narrow",Arial,sans-serif;
+  --f-body:"Lato",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --paper:#0D1622; --sheet:#121D2B; --ink:#E4EAF0; --muted:#97A5B4;
+  --line:#2A3A4E; --grid:rgba(120,165,235,.07); --accent:#7FA8EE; --accent-ink:#0D1622; --rebar:#E08A5F;
+  --concrete:#2B3A4C; --steel:#E4EAF0; --ok:#6CC992; --warn:#E8B14F; --bad:#F08A80;
+  --ok-bg:#16301F; --warn-bg:#33270F; --bad-bg:#3A1A18; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --paper:#0D1622; --sheet:#121D2B; --ink:#E4EAF0; --muted:#97A5B4;
+  --line:#2A3A4E; --grid:rgba(120,165,235,.07); --accent:#7FA8EE; --accent-ink:#0D1622; --rebar:#E08A5F;
+  --concrete:#2B3A4C; --steel:#E4EAF0; --ok:#6CC992; --warn:#E8B14F; --bad:#F08A80;
+  --ok-bg:#16301F; --warn-bg:#33270F; --bad-bg:#3A1A18; color-scheme:dark}
+
+*{box-sizing:border-box}
+body{
+  background-color:var(--paper);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:24px 24px;
+  color:var(--ink); font-family:var(--f-body); font-size:16px; line-height:1.6;
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));
+  padding-block:clamp(20px,4vw,48px);
+}
+a{color:var(--accent); text-underline-offset:3px}
+:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+.wrap{max-width:1180px; margin:0 auto; display:flex; flex-direction:column; gap:clamp(24px,4vw,40px)}
+
+.sheet{background:var(--sheet); border:1.5px solid var(--ink); position:relative}
+.sheet::before{content:""; position:absolute; inset:6px; border:1px solid var(--line); pointer-events:none}
+.head{display:grid; grid-template-columns:auto 1fr; gap:clamp(16px,3vw,32px); align-items:center; padding:clamp(20px,4vw,36px)}
+.avatar{width:clamp(72px,10vw,104px); aspect-ratio:1; border-radius:50%; border:2px solid var(--ink); overflow:hidden; background:var(--paper); outline:1px dashed var(--accent); outline-offset:5px}
+.avatar img{width:100%; height:100%; object-fit:cover; display:block}
+.head-text{display:flex; flex-direction:column; gap:6px; min-width:0}
+.back{font-family:var(--f-mono); font-size:12px; color:var(--muted); text-decoration:none; width:max-content}
+.back:hover{color:var(--accent)}
+h1{font-family:var(--f-display); font-weight:700; font-size:clamp(40px,7vw,76px); line-height:.92; margin:0; text-transform:uppercase}
+h1 span{color:var(--accent)}
+.lede{margin:0; color:var(--muted); max-width:64ch}
+.cartouche{border-top:1.5px solid var(--ink); display:grid; grid-template-columns:repeat(4,1fr)}
+.cell{padding:10px 16px; border-right:1px solid var(--line); min-width:0}
+.cell:last-child{border-right:0}
+.cell dt{font-family:var(--f-mono); font-size:10.5px; letter-spacing:.12em; text-transform:uppercase; color:var(--muted)}
+.cell dd{margin:2px 0 0; font-family:var(--f-display); font-size:19px; font-weight:600; line-height:1.2}
+
+.main{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.15fr); gap:24px; align-items:start}
+.panel{background:var(--sheet); border:1.5px solid var(--ink); min-width:0}
+.panel-title{display:flex; justify-content:space-between; align-items:baseline; gap:12px; padding:12px 18px; border-bottom:1.5px solid var(--ink)}
+.panel-title h2{font-family:var(--f-display); font-size:24px; font-weight:600; text-transform:uppercase; margin:0; line-height:1}
+.panel-title .ref{font-family:var(--f-mono); font-size:12px; color:var(--rebar)}
+fieldset{border:0; border-bottom:1px solid var(--line); margin:0; padding:14px 18px 18px; display:grid; grid-template-columns:1fr 1fr; gap:12px 14px}
+fieldset:last-of-type{border-bottom:0}
+legend{font-family:var(--f-mono); font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:var(--rebar); padding:14px 0 0; float:left; width:100%; grid-column:1/-1}
+.field{display:flex; flex-direction:column; gap:4px; min-width:0}
+.field.full{grid-column:1/-1}
+.field label{font-size:13.5px; line-height:1.3}
+.field label small{color:var(--muted)}
+.in{display:flex; align-items:stretch; border:1.5px solid var(--line); background:var(--paper)}
+.in:focus-within{border-color:var(--accent)}
+.in input,.in select{flex:1; min-width:0; border:0; background:transparent; color:var(--ink); font:500 15px var(--f-mono); padding:8px 10px; font-variant-numeric:tabular-nums}
+.in input:focus,.in select:focus{outline:none}
+.in .u{font-family:var(--f-mono); font-size:12px; color:var(--muted); padding:0 10px; display:flex; align-items:center; border-left:1px solid var(--line); white-space:nowrap}
+.in.invalid{border-color:var(--bad)}
+.seg{grid-column:1/-1; display:flex; border:1.5px solid var(--ink); width:max-content; max-width:100%}
+.seg button{font:500 13px var(--f-mono); padding:7px 14px; border:0; background:var(--sheet); color:var(--ink); cursor:pointer}
+.seg button+button{border-left:1.5px solid var(--ink)}
+.seg button[aria-pressed="true"]{background:var(--ink); color:var(--sheet)}
+.hint{grid-column:1/-1; font-size:12.5px; color:var(--muted); margin:0}
+
+.result{position:sticky; top:calc(env(safe-area-inset-top,0px) + 16px)}
+.verdict{display:flex; align-items:center; gap:10px; padding:10px 18px; border-bottom:1px solid var(--line); font-size:14px}
+.chip{font:500 11.5px var(--f-mono); letter-spacing:.06em; text-transform:uppercase; padding:3px 9px; border:1px solid currentColor; white-space:nowrap}
+.chip.ok{color:var(--ok); background:var(--ok-bg)}
+.chip.warn{color:var(--warn); background:var(--warn-bg)}
+.chip.bad{color:var(--bad); background:var(--bad-bg)}
+.method{display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; padding:10px 18px; border-bottom:1px solid var(--line); font-size:14px}
+.method .chip{white-space:normal; max-width:100%}
+.method b{font-family:var(--f-mono); font-weight:500; font-size:13px; color:var(--accent)}
+.answer{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); border-bottom:1px solid var(--line)}
+.answer > div{padding:14px 18px; border-right:1px solid var(--line); min-width:0; display:flex; flex-direction:column; gap:2px}
+.answer > div:last-child{border-right:0}
+.answer .k{font-family:var(--f-mono); font-size:10.5px; letter-spacing:.12em; text-transform:uppercase; color:var(--muted)}
+.answer .v{font-family:var(--f-display); font-size:clamp(26px,3.2vw,34px); font-weight:700; line-height:1.05; color:var(--accent)}
+.answer .s{font-family:var(--f-mono); font-size:12px; color:var(--muted)}
+.drawings{display:grid; grid-template-columns:minmax(0,1.5fr) minmax(0,1fr); border-bottom:1px solid var(--line)}
+.drawings > figure{margin:0; padding:10px 12px; min-width:0; display:flex; flex-direction:column; gap:4px}
+.drawings > figure + figure{border-left:1px solid var(--line)}
+.drawings figcaption{font:11px var(--f-mono); letter-spacing:.1em; text-transform:uppercase; color:var(--muted)}
+.drawings svg{display:block; width:100%; height:auto; max-height:400px}
+.warnings{list-style:none; margin:0; padding:12px 18px; display:flex; flex-direction:column; gap:8px}
+.warnings li{display:grid; grid-template-columns:auto 1fr; gap:10px; font-size:14px; line-height:1.45}
+.warnings li::before{content:"!"; font:700 12px var(--f-mono); width:20px; height:20px; display:grid; place-items:center; border:1.5px solid var(--warn); color:var(--warn); margin-top:1px}
+.warnings li.bad::before{border-color:var(--bad); color:var(--bad)}
+.warnings li.okline::before{content:"✓"; border-color:var(--ok); color:var(--ok)}
+
+.note-head{display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; padding:12px 18px; border-bottom:1.5px solid var(--ink)}
+.note-head h2{font-family:var(--f-display); font-size:24px; font-weight:600; text-transform:uppercase; margin:0}
+.btn{font:500 13px var(--f-mono); padding:8px 14px; border:1.5px solid var(--ink); background:var(--sheet); color:var(--ink); cursor:pointer}
+.btn:hover{background:var(--ink); color:var(--sheet)}
+.table-wrap{overflow-x:auto}
+table{width:100%; border-collapse:collapse; font-size:14.5px}
+th,td{text-align:left; padding:8px 18px; border-bottom:1px solid var(--line); vertical-align:top}
+td.f{font-family:var(--f-mono); font-size:13px; color:var(--muted); white-space:nowrap}
+td.v{font-family:var(--f-mono); font-size:13.5px; text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums}
+td.v b{color:var(--accent); font-weight:600}
+tr.sec td{font-family:var(--f-mono); font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:var(--rebar); padding-top:18px; border-bottom:1.5px solid var(--ink)}
+.help{padding:14px 18px 18px; display:flex; flex-direction:column; gap:10px; font-size:14.5px}
+.help ul{margin:0; padding-left:18px; display:flex; flex-direction:column; gap:4px}
+.help p{margin:0}
+
+.svg-ink{stroke:var(--ink)} .svg-fill-ink{fill:var(--ink)}
+.svg-muted{fill:var(--muted)} .svg-line{stroke:var(--line)}
+.svg-concrete{fill:var(--concrete); stroke:var(--ink)}
+.svg-slab{fill:var(--line); stroke:var(--ink)}
+.svg-steel{fill:var(--steel)}
+.svg-stirrup{stroke:var(--rebar); fill:none}
+.svg-accent{stroke:var(--accent)} .svg-fill-accent{fill:var(--accent)}
+svg text{font-family:var(--f-mono); font-size:12px}
+
+footer{font-family:var(--f-mono); font-size:12px; color:var(--muted); display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px; border-top:1px solid var(--line); padding-top:14px}
+
+@media (max-width:900px){ .main{grid-template-columns:1fr} .result{position:static} }
+@media (max-width:560px){
+  .cartouche{grid-template-columns:1fr 1fr}
+  .cell:nth-child(2){border-right:0}
+  .cell:nth-child(-n+2){border-bottom:1px solid var(--line)}
+  fieldset{grid-template-columns:1fr}
+  .answer{grid-template-columns:1fr}
+  .answer > div{border-right:0; border-bottom:1px solid var(--line)}
+  .drawings{grid-template-columns:1fr}
+  .drawings > figure + figure{border-left:0; border-top:1px solid var(--line)}
+  .head{grid-template-columns:1fr}
+  th,td{padding:8px 12px}
+}
+@media print{
+  body{background:#fff; padding:0}
+  .no-print,.inputs,.back{display:none!important}
+  .main{grid-template-columns:1fr}
+  .result{position:static}
+}
+/* Vue 3D */
+.stage3d{position:relative; aspect-ratio:16/9; min-height:320px; max-height:560px; width:100%; overflow:hidden; border-bottom:1px solid var(--line);
+  background-color:var(--sheet); background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px); background-size:24px 24px}
+.stage3d canvas{display:block; width:100%; height:100%; touch-action:none}
+.stage3d .labels{position:absolute; inset:0; pointer-events:none}
+.stage3d .hud{position:absolute; left:12px; top:10px; font:11px var(--f-mono); color:var(--muted); pointer-events:none}
+.stage3d .views{position:absolute; right:10px; top:10px; display:flex; flex-direction:column; gap:6px}
+.stage3d .views .btn{padding:5px 10px; font-size:12px}
+.toolbar3d{display:flex; flex-wrap:wrap; gap:8px 16px; align-items:center; padding:10px 18px; border-bottom:1px solid var(--line); font-size:13.5px}
+.toolbar3d label{display:flex; align-items:center; gap:6px}
+.lbl3{font:500 12px var(--f-mono); color:var(--ink); background:var(--sheet); border:1px solid var(--line); padding:1px 6px; white-space:nowrap}
+.lbl3.r{color:var(--rebar); border-color:var(--rebar)}
+.lbl3.a{color:var(--accent); border-color:var(--accent)}
+.stage3d.nolabels .lbl3{visibility:hidden}
+.nogl{padding:24px 18px; font-size:14.5px; color:var(--bad)}
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<main class="wrap">
+
+  <header class="sheet">
+    <div class="head">
+      <div class="avatar"><img src="data:image/webp;base64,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" alt="Habib Mhenni" width="104" height="104"></div>
+      <div class="head-text">
+        <a class="back" href="https://calculette.mhenni.tn/">← Toutes les calculettes</a>
+        <h1>Calculette <span>Poteau</span></h1>
+        <p class="lede">Poteau en compression centrée : élancement, armatures longitudinales et transversales, vérification à l'ELS. Eurocode 2 si l'élancement le permet, méthode simplifiée des Recommandations professionnelles sinon.</p>
+      </div>
+    </div>
+    <dl class="cartouche">
+      <div class="cell"><dt>Norme</dt><dd>EN 1992-1-1</dd></div>
+      <div class="cell"><dt>Élément</dt><dd>Poteau contreventé</dd></div>
+      <div class="cell"><dt>Vérifications</dt><dd>ELU · ELS · dispositions</dd></div>
+      <div class="cell"><dt>Outil</dt><dd>BA-02 · v1 · 2026</dd></div>
+    </dl>
+  </header>
+
+  <div class="main">
+    <form class="panel inputs" id="form" autocomplete="off" onsubmit="return false">
+      <div class="panel-title"><h2>Données</h2><span class="ref">A.1</span></div>
+
+      <fieldset>
+        <legend>Section</legend>
+        <div class="seg" role="group" aria-label="Forme de la section">
+          <button type="button" id="shape-rect" aria-pressed="true">Rectangulaire</button>
+          <button type="button" id="shape-circ" aria-pressed="false">Circulaire</button>
+        </div>
+        <div class="field" data-shape="rect"><label for="b">Petit côté b</label><div class="in"><input id="b" type="number" inputmode="decimal" min="15" max="150" step="1" value="25"><span class="u">cm</span></div></div>
+        <div class="field" data-shape="rect"><label for="h">Grand côté h</label><div class="in"><input id="h" type="number" inputmode="decimal" min="15" max="200" step="1" value="25"><span class="u">cm</span></div></div>
+        <div class="field" data-shape="circ" hidden><label for="D">Diamètre D</label><div class="in"><input id="D" type="number" inputmode="decimal" min="15" max="200" step="1" value="40"><span class="u">cm</span></div></div>
+        <div class="field"><label for="c">Enrobage des cadres c</label><div class="in"><input id="c" type="number" inputmode="decimal" min="1" max="10" step="0.5" value="3"><span class="u">cm</span></div></div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Flambement</legend>
+        <div class="field"><label for="l">Hauteur libre l</label><div class="in"><input id="l" type="number" inputmode="decimal" min="0.5" max="20" step="0.05" value="3.20"><span class="u">m</span></div></div>
+        <div class="field"><label for="support">Conditions aux limites</label><div class="in"><select id="support">
+          <option value="0.7" selected>Ossature contreventée · l₀ = 0,7 l</option>
+          <option value="1">Ossature non contreventée · l₀ = l</option>
+          <option value="1.0001">Bi-articulé · l₀ = l</option>
+          <option value="0.5">Bi-encastré · l₀ = 0,5 l</option>
+          <option value="0.70001">Encastré-articulé · l₀ = 0,7 l</option>
+          <option value="2">Encastré-libre (console) · l₀ = 2 l</option>
+          <option value="k">Coefficients k₁, k₂ (EC2 5.8.3.2)</option>
+        </select></div></div>
+        <div class="field" data-k hidden><label for="k1">k₁ (tête)</label><div class="in"><input id="k1" type="number" inputmode="decimal" min="0" step="0.05" value="0.10"></div></div>
+        <div class="field" data-k hidden><label for="k2">k₂ (pied)</label><div class="in"><input id="k2" type="number" inputmode="decimal" min="0" step="0.05" value="0.10"></div></div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Efforts</legend>
+        <div class="seg" role="group" aria-label="Mode de saisie">
+          <button type="button" id="mode-gq" aria-pressed="true">Charges G et Q</button>
+          <button type="button" id="mode-ned" aria-pressed="false">N<sub>Ed</sub> direct</button>
+        </div>
+        <div class="field" data-mode="gq"><label for="ng">Effort permanent N<sub>G</sub></label><div class="in"><input id="ng" type="number" inputmode="decimal" min="0" step="1" value="400"><span class="u unit">kN</span></div></div>
+        <div class="field" data-mode="gq"><label for="nq">Effort d'exploitation N<sub>Q</sub></label><div class="in"><input id="nq" type="number" inputmode="decimal" min="0" step="1" value="173"><span class="u unit">kN</span></div></div>
+        <div class="field" data-mode="gq"><label for="psi2">ψ<sub>2</sub> (quasi-permanent)</label><div class="in"><input id="psi2" type="number" inputmode="decimal" min="0" max="1" step="0.1" value="0.3"></div></div>
+        <div class="field" data-mode="ned" hidden><label for="ned">Effort de calcul N<sub>Ed</sub></label><div class="in"><input id="ned" type="number" inputmode="decimal" min="0" step="1" value="800"><span class="u unit">kN</span></div></div>
+        <div class="field"><label for="unit">Unité des efforts</label><div class="in"><select id="unit"><option value="kN" selected>kN</option><option value="t">tonnes (1 t = 10 kN)</option></select></div></div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Matériaux</legend>
+        <div class="field"><label for="concrete">Béton</label><div class="in"><select id="concrete">
+          <option>C20/25</option><option selected>C25/30</option><option>C30/37</option><option>C35/45</option><option>C40/50</option><option>C45/55</option><option>C50/60</option>
+        </select></div></div>
+        <div class="field"><label for="steel">Acier</label><div class="in"><select id="steel"><option value="400">B400 (S400)</option><option value="500" selected>B500 (S500)</option></select></div></div>
+        <div class="field"><label for="gc">γ<sub>c</sub> béton</label><div class="in"><input id="gc" type="number" inputmode="decimal" min="1" step="0.05" value="1.5"></div></div>
+        <div class="field"><label for="gs">γ<sub>s</sub> acier</label><div class="in"><input id="gs" type="number" inputmode="decimal" min="1" step="0.05" value="1.15"></div></div>
+        <div class="field full"><label for="exposure">Classe d'exposition</label><div class="in"><select id="exposure">
+          <option value="XC1" selected>XC1 · sec ou humide en permanence</option>
+          <option value="XC2">XC2 · humide, rarement sec</option>
+          <option value="XC3">XC3 · humidité modérée</option>
+          <option value="XC4">XC4 · alternance humide / sec</option>
+          <option value="XD1">XD1 · chlorures, humidité modérée</option>
+          <option value="XD2">XD2 · chlorures, humide</option>
+          <option value="XD3">XD3 · chlorures, alternance</option>
+          <option value="XS1">XS1 · air marin</option>
+          <option value="XS2">XS2 · immergé en eau de mer</option>
+          <option value="XS3">XS3 · marnage, embruns</option>
+        </select></div></div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Armatures</legend>
+        <div class="field"><label for="phi">Barres longitudinales</label><div class="in"><select id="phi">
+          <option value="10">HA10</option><option value="12">HA12</option><option value="14">HA14</option><option value="16" selected>HA16</option><option value="20">HA20</option><option value="25">HA25</option><option value="32">HA32</option>
+        </select></div></div>
+        <div class="field"><label for="stirrup">Cadres</label><div class="in"><select id="stirrup">
+          <option value="RL6">RL ϕ6</option><option value="HA6" selected>HA6</option><option value="RL8">RL ϕ8</option><option value="HA8">HA8</option><option value="HA10">HA10</option>
+        </select></div></div>
+      </fieldset>
+    </form>
+
+    <section class="panel result" aria-live="polite" aria-labelledby="h-res">
+      <div class="panel-title"><h2 id="h-res">Ferraillage</h2><span class="ref">A.2</span></div>
+      <div class="verdict" id="verdict"></div>
+      <div class="method" id="method"></div>
+      <div class="answer" id="answer"></div>
+      <div class="drawings">
+        <figure><figcaption>Coupe transversale</figcaption><svg id="section" viewBox="0 0 360 340" role="img" aria-label="Coupe du poteau ferraillé"></svg></figure>
+        <figure><figcaption>Élévation · cadres</figcaption><svg id="elev" viewBox="0 0 220 340" role="img" aria-label="Élévation du poteau avec l'espacement des cadres"></svg></figure>
+      </div>
+      <ul class="warnings" id="warnings"></ul>
+    </section>
+  </div>
+
+  <section class="panel" aria-labelledby="h-3d">
+    <div class="panel-title"><h2 id="h-3d">Vue 3D · ferraillage</h2><span class="ref">A.3</span></div>
+    <div class="toolbar3d">
+      <label><input type="checkbox" id="v-beton" checked> Béton</label>
+      <label><input type="checkbox" id="v-long" checked> Armatures longitudinales</label>
+      <label><input type="checkbox" id="v-trans" checked> Armatures transversales</label>
+      <label><input type="checkbox" id="v-lbl" checked> Étiquettes</label>
+    </div>
+    <div class="stage3d" id="stage3d">
+      <div class="hud">Tronçon de 1 m de poteau · faire tourner avec la souris ou le doigt</div>
+      <div class="views">
+        <button type="button" class="btn" id="v-iso">Vue 3D</button>
+        <button type="button" class="btn" id="v-sec">Section</button>
+        <button type="button" class="btn" id="v-side">Côté</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="note-head">
+      <h2>Note de calcul</h2>
+      <button type="button" class="btn no-print" id="print" hidden>Imprimer la note</button>
+    </div>
+    <div class="table-wrap"><table id="note"><thead><tr><th>Grandeur</th><th>Formule</th><th style="text-align:right">Valeur</th></tr></thead><tbody></tbody></table></div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-title"><h2>Méthode et hypothèses</h2><span class="ref">A.4</span></div>
+    <div class="help">
+      <ul>
+        <li><strong>λ ≤ λ<sub>lim</sub></strong> : effets du second ordre négligés, résistance de la section N<sub>Rd</sub> = A<sub>c</sub> f<sub>cd</sub> + A<sub>s</sub> σ<sub>s</sub>, avec σ<sub>s</sub> = min(f<sub>yd</sub> ; E<sub>s</sub> ε<sub>c2</sub>) (pivot C, ε<sub>c2</sub> = 2 ‰).</li>
+        <li><strong>λ<sub>lim</sub> &lt; λ ≤ 120</strong> : méthode simplifiée des Recommandations professionnelles, N<sub>Rd</sub> = k<sub>h</sub> k<sub>s</sub> α (A<sub>c</sub> f<sub>cd</sub> + A<sub>s</sub> f<sub>yd</sub>), avec itération sur k<sub>h</sub> (départ ρ = 1 %).</li>
+        <li><strong>λ &gt; 120</strong> : hors domaine des méthodes simplifiées ; il faut redimensionner la section.</li>
+        <li>λ<sub>lim</sub> = 20 A B C / √n avec les valeurs par défaut A = 0,7, B = 1,1, C = 0,7.</li>
+        <li>Section rectangulaire : élancement calculé dans les deux directions, la plus défavorable est retenue.</li>
+        <li>d′ = c + ϕ<sub>t</sub> + ϕ<sub>l</sub>/2 ; condition de validité d′ ≤ min(0,30 h ; 100 mm).</li>
+        <li>ELS : σ<sub>c</sub> ≈ N / (A<sub>c</sub> + (n − 1) A<sub>s</sub>), n = 15 ; 0,6 f<sub>ck</sub> (caractéristique, classes XD et XS) et 0,45 f<sub>ck</sub> (quasi-permanent).</li>
+      </ul>
+      <p><strong>Non traité :</strong> flexion composée, poteaux non contreventés au sens de l'analyse globale, zones sismiques (Eurocode 8).</p>
+      <p style="color:var(--muted)">Outil pédagogique conforme au chapitre « Compression centrée » du cours de béton armé. Il ne remplace pas une note de calcul vérifiée par un ingénieur.</p>
+    </div>
+  </section>
+
+  <footer>
+    <span>🄯 2025–2026 Habib Mhenni · ISET de Nabeul · CC BY-SA</span>
+    <span><a href="https://calculette.mhenni.tn/">calculette.mhenni.tn</a> / poteau</span>
+  </footer>
+</main>
+
+<script>
+(function () {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const NS = "http://www.w3.org/2000/svg";
+  const fr = (x, n = 2) => Number.isFinite(x) ? x.toLocaleString("fr-FR", { minimumFractionDigits: n, maximumFractionDigits: n }) : "—";
+  const CMIN_DUR = { XC1: 15, XC2: 25, XC3: 25, XC4: 30, XD1: 35, XD2: 40, XD3: 45, XS1: 35, XS2: 40, XS3: 45 };
+  const STIRRUPS = { RL6: { d: 6, label: "RL ϕ6" }, HA6: { d: 6, label: "HA6" }, RL8: { d: 8, label: "RL ϕ8" }, HA8: { d: 8, label: "HA8" }, HA10: { d: 10, label: "HA10" } };
+  let shape = "rect", mode = "gq";
+
+  function read() {
+    const n = (id) => parseFloat(String($(id).value).replace(",", "."));
+    return {
+      b: n("b"), h: n("h"), D: n("D"), c: n("c"), l: n("l"), support: $("support").value, k1: n("k1"), k2: n("k2"),
+      ng: n("ng"), nq: n("nq"), psi2: n("psi2"), ned: n("ned"), unit: $("unit").value,
+      fck: parseInt($("concrete").value.slice(1), 10), fyk: n("steel"), gc: n("gc"), gs: n("gs"), exposure: $("exposure").value,
+      phi: n("phi"), stirrup: $("stirrup").value
+    };
+  }
+
+  function validate(I) {
+    const errs = [];
+    const chk = (id, ok, msg) => { $(id).parentElement.classList.toggle("invalid", !ok); if (!ok) errs.push(msg); };
+    if (shape === "rect") {
+      chk("b", I.b >= 15 && I.b <= 150, "Le petit côté b doit être compris entre 15 et 150 cm.");
+      chk("h", I.h >= 15 && I.h <= 200 && I.h >= I.b, "Le grand côté h doit être compris entre 15 et 200 cm et au moins égal à b.");
+    } else chk("D", I.D >= 15 && I.D <= 200, "Le diamètre doit être compris entre 15 et 200 cm.");
+    chk("c", I.c >= 1 && I.c <= 10, "L'enrobage doit être compris entre 1 et 10 cm.");
+    chk("l", I.l >= 0.5 && I.l <= 20, "La hauteur libre doit être comprise entre 0,5 et 20 m.");
+    if (I.support === "k") { chk("k1", I.k1 >= 0, "k₁ doit être positif."); chk("k2", I.k2 >= 0, "k₂ doit être positif."); }
+    chk("gc", I.gc >= 1 && I.gc <= 2, "γc doit être compris entre 1 et 2.");
+    chk("gs", I.gs >= 1 && I.gs <= 2, "γs doit être compris entre 1 et 2.");
+    if (mode === "gq") {
+      chk("ng", I.ng >= 0, "NG doit être positif ou nul."); chk("nq", I.nq >= 0, "NQ doit être positif ou nul.");
+      chk("psi2", I.psi2 >= 0 && I.psi2 <= 1, "ψ2 doit être compris entre 0 et 1.");
+      if (I.ng + I.nq <= 0) errs.push("Saisissez au moins un effort NG ou NQ.");
+    } else chk("ned", I.ned > 0, "NEd doit être strictement positif.");
+    return errs;
+  }
+
+  function compute(I) {
+    const W = [], N = [];
+    const sec = (t) => N.push([t]);
+    const row = (a, f, v) => N.push([a, f, v]);
+    const u = I.unit === "t" ? 10 : 1; // conversion en kN
+    const st = STIRRUPS[I.stirrup];
+    const phiL = I.phi, phiT = st.d;    // mm
+    const circ = shape === "circ";
+
+    // 1. Efforts
+    sec("1 · Efforts");
+    let NEd, Ncar = NaN, Nqp = NaN;
+    if (mode === "gq") {
+      const NG = I.ng * u, NQ = I.nq * u;
+      NEd = 1.35 * NG + 1.5 * NQ; Ncar = NG + NQ; Nqp = NG + I.psi2 * NQ;
+      if (u !== 1) row("Conversion", "1 t = 10 kN", `N<sub>G</sub> = ${fr(NG, 0)} kN ; N<sub>Q</sub> = ${fr(NQ, 0)} kN`);
+      row("Effort ELU N<sub>Ed</sub>", "1,35 N<sub>G</sub> + 1,5 N<sub>Q</sub>", "<b>" + fr(NEd, 1) + "</b> kN");
+      row("Effort ELS caractéristique N<sub>car</sub>", "N<sub>G</sub> + N<sub>Q</sub>", fr(Ncar, 1) + " kN");
+      row("Effort ELS quasi-permanent N<sub>qp</sub>", "N<sub>G</sub> + ψ<sub>2</sub> N<sub>Q</sub>", fr(Nqp, 1) + " kN");
+    } else {
+      NEd = I.ned * u;
+      row("Effort ELU N<sub>Ed</sub>", "saisi", "<b>" + fr(NEd, 1) + "</b> kN");
+    }
+
+    // 2. Matériaux et section
+    sec("2 · Matériaux et section");
+    const fcd = I.fck / I.gc, fyd = I.fyk / I.gs, sigS = Math.min(fyd, 200000 * 0.002);
+    const Ac = circ ? Math.PI * Math.pow(I.D * 10, 2) / 4 : I.b * 10 * I.h * 10; // mm²
+    const dmin = circ ? I.D : I.b, dmax = circ ? I.D : I.h; // cm
+    const dprime = I.c * 10 + phiT + phiL / 2; // mm
+    row("f<sub>cd</sub>", "α<sub>cc</sub> f<sub>ck</sub> / γ<sub>c</sub>", fr(fcd) + " MPa");
+    row("f<sub>yd</sub>", "f<sub>yk</sub> / γ<sub>s</sub>", fr(fyd) + " MPa");
+    row("Aire de béton A<sub>c</sub>", circ ? "π D² / 4" : "b × h", fr(Ac / 100, 0) + " cm²");
+    row("Distance d′", "c + ϕ<sub>t</sub> + ϕ<sub>l</sub>/2", fr(dprime / 10, 1) + " cm");
+
+    // 3. Élancement
+    sec("3 · Élancement");
+    let beta, betaTxt;
+    if (I.support === "k") {
+      const f = (k) => 1 + k / (0.45 + k);
+      beta = 0.5 * Math.sqrt(f(I.k1) * f(I.k2));
+      betaTxt = "0,5 √[(1 + k₁/(0,45 + k₁))(1 + k₂/(0,45 + k₂))]";
+    } else { beta = Math.round(parseFloat(I.support) * 100) / 100; betaTxt = "selon les conditions aux limites"; }
+    const l0 = beta * I.l; // m
+    row("Coefficient β", betaTxt, fr(beta, 3));
+    row("Longueur de flambement l<sub>0</sub>", "β · l", "<b>" + fr(l0, 2) + "</b> m");
+    let lambda;
+    if (circ) {
+      lambda = 4 * l0 * 100 / I.D;
+      row("Rayon de giration i", "D / 4", fr(I.D / 4, 1) + " cm");
+      row("Élancement λ", "4 l<sub>0</sub> / D", "<b>" + fr(lambda, 1) + "</b>");
+    } else {
+      const lb = Math.sqrt(12) * l0 * 100 / I.b, lh = Math.sqrt(12) * l0 * 100 / I.h;
+      lambda = Math.max(lb, lh);
+      row("Élancement suivant b", "3,46 l<sub>0</sub> / b", fr(lb, 1));
+      if (I.h !== I.b) row("Élancement suivant h", "3,46 l<sub>0</sub> / h", fr(lh, 1));
+      row("Élancement retenu λ", "le plus défavorable", "<b>" + fr(lambda, 1) + "</b>");
+    }
+    const nRed = NEd * 1000 / (Ac * fcd);
+    const lamLim = 20 * 0.7 * 1.1 * 0.7 / Math.sqrt(nRed);
+    row("Effort normal réduit n", "N<sub>Ed</sub> / (A<sub>c</sub> f<sub>cd</sub>)", fr(nRed, 3));
+    row("Élancement limite λ<sub>lim</sub>", "20 A B C / √n ≈ 10,8 / √n", "<b>" + fr(lamLim, 1) + "</b>");
+
+    // 4. Armatures longitudinales
+    let method, As_req, alpha = NaN, kh = NaN, ks = 1, kh0 = NaN;
+    const tooSlender = lambda > 120;
+    sec("4 · Armatures longitudinales (ELU)");
+    if (lambda <= lamLim) {
+      method = "ec2";
+      As_req = (NEd * 1000 - Ac * fcd) / sigS;
+      row("Méthode", "λ ≤ λ<sub>lim</sub> : second ordre négligé", "EC2, section seule");
+      row("Contrainte des aciers σ<sub>s</sub>", "min(f<sub>yd</sub> ; E<sub>s</sub> ε<sub>c2</sub>)", fr(sigS, 1) + " MPa");
+      row("A<sub>c</sub> f<sub>cd</sub>", "", fr(Ac * fcd / 1000, 0) + " kN");
+      row("Section requise A<sub>s</sub>", "(N<sub>Ed</sub> − A<sub>c</sub> f<sub>cd</sub>) / σ<sub>s</sub>", (As_req > 0 ? fr(As_req / 100) + " cm²" : "≤ 0 : béton seul suffisant"));
+    } else {
+      method = tooSlender ? "out" : "rp";
+      const h_m = dmin / 100, delta = dprime / (dmin * 10);
+      if (circ) alpha = lambda <= 60 ? 0.84 / (1 + Math.pow(lambda / 52, 2)) : Math.pow(27 / lambda, 1.24);
+      else alpha = lambda <= 60 ? 0.86 / (1 + Math.pow(lambda / 62, 2)) : Math.pow(32 / lambda, 1.3);
+      ks = (I.fyk > 500 && lambda > 40) ? 1.6 - 0.6 * I.fyk / 500 : 1;
+      const khOf = (rho) => circ ? (h_m < 0.6 ? (0.70 + 0.5 * h_m) * (1 - 8 * rho * delta) : 1)
+                                 : (h_m < 0.5 ? (0.75 + 0.5 * h_m) * (1 - 6 * rho * delta) : 1);
+      let rho = 0.01; kh0 = khOf(rho); kh = kh0;
+      for (let k = 0; k < 6; k++) {
+        As_req = (NEd * 1000 / (kh * ks * alpha) - Ac * fcd) / fyd;
+        const r = Math.max(As_req, 0) / Ac;
+        const nk = khOf(r);
+        if (Math.abs(nk - kh) < 1e-5) { rho = r; break; }
+        kh = nk; rho = r;
+      }
+      row("Méthode", "λ > λ<sub>lim</sub> : Recommandations professionnelles", tooSlender ? "hors domaine (λ > 120)" : "méthode simplifiée");
+      row("Coefficient α", circ ? (lambda <= 60 ? "0,84 / (1 + (λ/52)²)" : "(27/λ)<sup>1,24</sup>") : (lambda <= 60 ? "0,86 / (1 + (λ/62)²)" : "(32/λ)<sup>1,3</sup>"), fr(alpha, 3));
+      row("Coefficient k<sub>s</sub>", "1,6 − 0,6 f<sub>yk</sub>/500 si f<sub>yk</sub> > 500 et λ > 40", fr(ks, 2));
+      row("δ", "d′ / " + (circ ? "D" : "b"), fr(delta, 3));
+      if (dmin < (circ ? 60 : 50)) {
+        row("k<sub>h</sub> (ρ = 1 %)", circ ? "(0,70 + 0,5 D)(1 − 8 ρ δ)" : "(0,75 + 0,5 b)(1 − 6 ρ δ)", fr(kh0, 3));
+        row("k<sub>h</sub> après itération", "ρ = A<sub>s</sub> / A<sub>c</sub> = " + fr(rho * 100, 2) + " %", fr(kh, 3));
+      } else row("Coefficient k<sub>h</sub>", circ ? "D ≥ 0,60 m" : "b ≥ 0,50 m", "1,000");
+      row("A<sub>c</sub> f<sub>cd</sub>", "", fr(Ac * fcd / 1000, 0) + " kN");
+      row("N<sub>Ed</sub> / (k<sub>h</sub> k<sub>s</sub> α)", "", fr(NEd / (kh * ks * alpha), 0) + " kN");
+      row("Section requise A<sub>s</sub>", "(N<sub>Ed</sub>/(k<sub>h</sub> k<sub>s</sub> α) − A<sub>c</sub> f<sub>cd</sub>) / f<sub>yd</sub>", (As_req > 0 ? fr(As_req / 100) + " cm²" : "≤ 0 : béton seul suffisant"));
+      if (dprime > Math.min(0.30 * dmin * 10, 100)) W.push(["warn", `d′ = ${fr(dprime / 10, 1)} cm dépasse min(0,30 ${circ ? "D" : "b"} ; 10 cm) : la méthode simplifiée sort de son domaine de validité.`]);
+      if (I.fck > 50) W.push(["warn", "La méthode simplifiée est validée jusqu'au C50/60."]);
+    }
+    if (tooSlender) W.push(["bad", `λ = ${fr(lambda, 1)} > 120 : hors domaine des méthodes simplifiées. Augmentez la section ou réduisez la longueur de flambement.`]);
+    else if (lambda > 50) W.push(["warn", `λ = ${fr(lambda, 1)} : en pratique, on cherche à rester sous λ ≈ 50 pour les poteaux de bâtiment.`]);
+
+    const AsMin = Math.max(0.10 * NEd * 1000 / fyd, 0.002 * Ac);
+    const AsMax = 0.04 * Ac;
+    const AsRet = Math.max(As_req, AsMin);
+    sec("5 · Sections minimale et maximale");
+    row("A<sub>s,min</sub>", "max(0,10 N<sub>Ed</sub>/f<sub>yd</sub> ; 0,002 A<sub>c</sub>)", fr(AsMin / 100) + " cm²");
+    row("A<sub>s,max</sub>", "0,04 A<sub>c</sub> (hors recouvrement)", fr(AsMax / 100) + " cm²");
+    row("Section à mettre en place", "max(A<sub>s</sub> ; A<sub>s,min</sub>)", "<b>" + fr(AsRet / 100) + "</b> cm²");
+    if (As_req <= 0) W.push(["info", "Le béton seul reprend NEd : la section minimale d'armatures s'applique."]);
+    if (AsRet > AsMax) W.push(["bad", `As = ${fr(AsRet / 100)} cm² dépasse As,max = ${fr(AsMax / 100)} cm² : augmentez la section de béton.`]);
+
+    // 6. Choix des barres
+    sec("6 · Choix du ferraillage longitudinal");
+    const Aphi = Math.PI * phiL * phiL / 4;
+    const nMin = circ ? 6 : 4;
+    let n = Math.max(nMin, Math.ceil(AsRet / Aphi - 1e-9));
+    if (!circ && n % 2) n++;
+    const AsReal = n * Aphi;
+    row("Nombre minimal de barres", circ ? "6 en pratique (4 selon EC2)" : "une par angle", String(nMin));
+    row("Barres retenues", "⌈A<sub>s</sub> / (π ϕ² / 4)⌉" + (circ ? "" : ", nombre pair"), `<b>${n} HA${phiL}</b> = ${fr(AsReal / 100)} cm²`);
+    let kx = 0, ky = 0, needPins = false, faceGap = 0, holdX = [], holdY = [];
+    if (!circ) {
+      const extra = (n - 4) / 2;
+      kx = Math.round(extra * I.h / (I.b + I.h)); ky = extra - kx; // kx barres intermédiaires sur chaque face h (grand côté), ky sur chaque face b
+      const inner = (L) => L * 10 - 2 * dprime; // mm entre axes des barres d'angle
+      const gapH = inner(I.h) / (kx + 1), gapB = inner(I.b) / (ky + 1);
+      faceGap = Math.max(gapH, gapB);
+      // distance maximale d'une barre intermédiaire à la barre d'angle la plus proche (barres d'angle maintenues par le cadre)
+      // barres à maintenir : aucune barre à plus de 150 mm d'une barre maintenue (angles maintenus par le cadre)
+      const covered = (k, g, held) => { const H = [0, k + 1, ...held]; for (let i = 1; i <= k; i++) if (!H.some((j) => Math.abs(j - i) * g <= 150 + 1e-9)) return false; return true; };
+      const holdOf = (k, g) => {
+        if (k === 0 || covered(k, g, [])) return [];
+        // répartition symétrique : barres maintenues espacées d'au plus 300 mm
+        for (let nseg = Math.ceil((k + 1) * g / 300); nseg <= k + 1; nseg++) {
+          const held = [...new Set(Array.from({ length: nseg - 1 }, (_, j) => Math.min(k, Math.max(1, Math.round((j + 1) * (k + 1) / nseg)))))];
+          if (covered(k, g, held)) return held;
+        }
+        return Array.from({ length: k }, (_, i) => i + 1);
+      };
+      holdX = holdOf(kx, gapH); holdY = holdOf(ky, gapB);
+      const ehMin = Math.max(phiL, 20, 25); // max(ϕ ; 20 mm ; dg + 5 mm), dg = 20 mm
+      const clear = Math.min(gapH, gapB) - phiL;
+      if (clear < ehMin) W.push(["bad", `Barres trop serrées : ${fr(clear, 0)} mm entre barres pour ${fr(ehMin, 0)} mm minimum. Choisissez un diamètre plus gros ou une section plus grande.`]);
+      needPins = holdX.length + holdY.length > 0;
+      const farCorner = Math.max(inner(I.h), inner(I.b));
+      if (n === 4 && farCorner > 300) W.push(["info", `Face de ${fr(farCorner / 10, 0)} cm entre barres d'angle : on peut aussi répartir les aciers avec des barres intermédiaires maintenues par des épingles.`]);
+      row("Répartition", "barres intermédiaires par face", `${kx} sur chaque grand côté · ${ky} sur chaque petit côté`);
+      if (kx + ky > 0) row("Maintien des barres", "aucune barre à plus de 150 mm d'une barre maintenue", needPins ? `${holdX.length * 2 + holdY.length * 2} barres tenues par ${holdX.length + holdY.length} épingle${holdX.length + holdY.length > 1 ? "s" : ""}` : "non nécessaires");
+    }
+    if (circ) {
+      const rb = I.D * 10 / 2 - dprime, clearC = 2 * rb * Math.sin(Math.PI / n) - phiL, ehMinC = Math.max(phiL, 20, 25);
+      if (clearC < ehMinC) W.push(["bad", `Barres trop serrées : ${fr(clearC, 0)} mm entre barres pour ${fr(ehMinC, 0)} mm minimum. Choisissez un diamètre plus gros ou une section plus grande.`]);
+    }
+    if (phiL < 8) W.push(["bad", "Le diamètre minimal des barres longitudinales est 8 mm."]);
+
+    // 7. Armatures transversales
+    sec("7 · Armatures transversales");
+    const phiTmin = Math.max(phiL / 4, 6);
+    const sMax = Math.min(20 * phiL, dmin * 10, 400);
+    const s = Math.floor(sMax / 50) * 5;            // cm, multiple de 5
+    const sEnd = Math.floor(0.6 * sMax / 10);        // cm
+    const zone = dmax;                               // cm
+    row("Diamètre minimal ϕ<sub>t</sub>", "max(ϕ<sub>l</sub>/4 ; 6 mm)", fr(phiTmin, 0) + " mm → " + st.label);
+    row("Espacement maximal s<sub>cl,t,max</sub>", `min(20 ϕ<sub>l</sub> ; ${circ ? "D" : "b"} ; 400 mm)`, fr(sMax / 10, 1) + " cm");
+    row("Espacement en zone courante", "arrondi à 5 cm inférieur", `<b>${s} cm</b>`);
+    row("Espacement aux extrémités", "0,6 s<sub>cl,t,max</sub>", `<b>${sEnd} cm</b> sur ${fr(zone, 0)} cm`);
+    if (st.d < phiTmin) W.push(["warn", `Cadres ${st.label} trop fins : ϕt doit être au moins ${fr(phiTmin, 0)} mm.`]);
+    if (phiL > 14) W.push(["info", `ϕl > 14 mm : espacement réduit à ${sEnd} cm aussi dans les zones de recouvrement (au moins 3 cours de cadres).`]);
+
+    // 8. ELS
+    sec("8 · Vérification à l'ELS");
+    let sigCar = NaN, sigQp = NaN;
+    const XDXS = /^X[DS]/.test(I.exposure);
+    if (mode === "gq") {
+      const den = Ac + 14 * AsReal;
+      sigCar = Ncar * 1000 / den; sigQp = Nqp * 1000 / den;
+      row("σ<sub>c</sub> caractéristique", "N<sub>car</sub> / (A<sub>c</sub> + (n − 1) A<sub>s</sub>)", fr(sigCar) + " MPa");
+      row("Limite caractéristique", XDXS ? "0,6 f<sub>ck</sub> (classe " + I.exposure + ")" : "non requise (classe " + I.exposure + ")", XDXS ? fr(0.6 * I.fck, 1) + " MPa" : "—");
+      row("σ<sub>c</sub> quasi-permanente", "N<sub>qp</sub> / (A<sub>c</sub> + (n − 1) A<sub>s</sub>)", fr(sigQp) + " MPa");
+      row("Limite quasi-permanente", "0,45 f<sub>ck</sub>", fr(0.45 * I.fck, 2) + " MPa");
+      row("σ<sub>s</sub> caractéristique", "n σ<sub>c</sub> ≤ 0,8 f<sub>yk</sub>", fr(15 * sigCar, 0) + " ≤ " + fr(0.8 * I.fyk, 0) + " MPa");
+      if (XDXS && sigCar > 0.6 * I.fck) W.push(["bad", `ELS : σc = ${fr(sigCar, 1)} MPa > 0,6 fck = ${fr(0.6 * I.fck, 1)} MPa (classe ${I.exposure}).`]);
+      if (sigQp > 0.45 * I.fck) W.push(["warn", `ELS : σc,qp = ${fr(sigQp, 1)} MPa > 0,45 fck : le fluage n'est plus linéaire.`]);
+      if (15 * sigCar > 0.8 * I.fyk) W.push(["warn", `ELS : σs = ${fr(15 * sigCar, 0)} MPa > 0,8 fyk.`]);
+    } else {
+      row("Vérification ELS", "nécessite N<sub>G</sub> et N<sub>Q</sub>", "non effectuée");
+      W.push(["info", "Saisie directe de NEd : la vérification à l'ELS n'est pas faite."]);
+    }
+
+    // 9. Enrobage
+    sec("9 · Enrobage");
+    const cdur = CMIN_DUR[I.exposure], cmin = Math.max(phiT, cdur, 10), cnom = cmin + 10;
+    row("c<sub>min,dur</sub> (" + I.exposure + ", S4)", "tableau 4.4N", cdur + " mm");
+    row("Enrobage nominal c<sub>nom</sub>", "max(ϕ<sub>t</sub> ; c<sub>min,dur</sub> ; 10) + 10 mm", cnom + " mm");
+    if (I.c * 10 < cnom - 1e-9) W.push(["warn", `Enrobage insuffisant pour la classe ${I.exposure} : prévoir au moins ${fr(cnom / 10, 1)} cm.`]);
+
+    return { I, NEd, lambda, lamLim, method, alpha, kh, n, AsReal, AsRet, s, sEnd, zone, st, phiL, phiT, dprime, kx, ky, needPins, holdX, holdY, circ, W, N, l0, tooSlender };
+  }
+
+  /* ---------- Dessins ---------- */
+  function el(tag, attrs, parent) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+  function text(p, x, y, t, anchor = "middle", cls = "svg-fill-ink", extra = {}) { const e = el("text", Object.assign({ x, y, "text-anchor": anchor, class: cls }, extra), p); e.textContent = t; return e; }
+  function dimH(svg, x1, x2, y, label) {
+    el("line", { x1, y1: y, x2, y2: y, class: "svg-ink", "stroke-width": 1 }, svg);
+    [x1, x2].forEach((x) => el("line", { x1: x, y1: y - 5, x2: x, y2: y + 5, class: "svg-ink", "stroke-width": 1 }, svg));
+    text(svg, (x1 + x2) / 2, y - 7, label);
+  }
+  function dimV(svg, x, y1, y2, label) {
+    el("line", { x1: x, y1, x2: x, y2, class: "svg-ink", "stroke-width": 1 }, svg);
+    [y1, y2].forEach((y) => el("line", { x1: x - 5, y1: y, x2: x + 5, y2: y, class: "svg-ink", "stroke-width": 1 }, svg));
+    text(svg, x + 8, (y1 + y2) / 2 + 4, label, "start");
+  }
+
+  function drawSection(R) {
+    const svg = $("section"); svg.innerHTML = "";
+    const { I, phiL, phiT, n } = R;
+    const W = 360, H = 340, pad = 56;
+    if (R.circ) {
+      const sc = (Math.min(W, H) - 2 * pad) / I.D, r = I.D * sc / 2, cx = W / 2, cy = H / 2 + 6;
+      el("circle", { cx, cy, r, class: "svg-concrete", "stroke-width": 2 }, svg);
+      const t = Math.max(phiT / 10 * sc, 1.5), rc = r - I.c * sc - t / 2;
+      el("circle", { cx, cy, r: rc, class: "svg-stirrup", "stroke-width": t }, svg);
+      const rb = rc - t / 2 - phiL / 20 * sc, rB = Math.max(phiL / 20 * sc, 2.5);
+      for (let k = 0; k < n; k++) { const a = -Math.PI / 2 + k * 2 * Math.PI / n; el("circle", { cx: cx + rb * Math.cos(a), cy: cy + rb * Math.sin(a), r: rB, class: "svg-steel" }, svg); }
+      dimH(svg, cx - r, cx + r, cy - r - 16, "D = " + fr(I.D, 0) + " cm");
+    } else {
+      const sc = Math.min((W - 2 * pad - 40) / I.h, (H - 2 * pad) / I.b);
+      const w = I.h * sc, hh = I.b * sc, x0 = (W - w) / 2 - 20, y0 = (H - hh) / 2 + 6; // grand côté h à l'horizontale
+      el("rect", { x: x0, y: y0, width: w, height: hh, class: "svg-concrete", "stroke-width": 2 }, svg);
+      const t = Math.max(phiT / 10 * sc, 1.5), off = I.c * sc + t / 2, rr = Math.max(2 * phiT / 10 * sc, 3);
+      const ax = x0 + off, ay = y0 + off, aw = w - 2 * off, ah = hh - 2 * off;
+      el("path", { d: `M${ax + rr},${ay} H${ax + aw - rr} Q${ax + aw},${ay} ${ax + aw},${ay + rr} V${ay + ah - rr} Q${ax + aw},${ay + ah} ${ax + aw - rr},${ay + ah} H${ax + rr} Q${ax},${ay + ah} ${ax},${ay + ah - rr} V${ay + rr} Q${ax},${ay} ${ax + rr},${ay} Z`, class: "svg-stirrup", "stroke-width": t }, svg);
+      const hk = Math.min(8 * phiT / 10 * sc + 4, aw * 0.18);
+      el("path", { d: `M${ax + aw},${ay + rr} l${-hk * 0.707},${hk * 0.707} M${ax + aw - rr},${ay} l${-hk * 0.707},${hk * 0.707}`, class: "svg-stirrup", "stroke-width": t, "stroke-linecap": "round" }, svg);
+      const rB = Math.max(phiL / 20 * sc, 2.5), e = R.dprime / 10 * sc;
+      const xl = x0 + e, xr = x0 + w - e, yt = y0 + e, yb = y0 + hh - e;
+      const pts = [[xl, yt], [xr, yt], [xl, yb], [xr, yb]];
+      // Épingle : barre droite d'une barre à l'autre, crochet à 180° autour de chaque barre, retour vers l'intérieur
+      const te = Math.max(t * 0.75, 1.2), R2 = rB + te / 2;
+      const pin = (x1, y1, x2, y2) => {
+        const L = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / L, uy = (y2 - y1) / L, nx = -uy, ny = ux;
+        const hk = Math.min(5 * phiT / 10 * sc + 4, 0.28 * L);
+        const P = (x, y, a, b) => `${(x + a).toFixed(2)},${(y + b).toFixed(2)}`;
+        const d = `M${P(x1, y1, -nx * R2 + ux * hk, -ny * R2 + uy * hk)} L${P(x1, y1, -nx * R2, -ny * R2)} A${R2},${R2} 0 0 0 ${P(x1, y1, nx * R2, ny * R2)}`
+          + ` L${P(x2, y2, nx * R2, ny * R2)} A${R2},${R2} 0 0 0 ${P(x2, y2, -nx * R2, -ny * R2)} L${P(x2, y2, -nx * R2 - ux * hk, -ny * R2 - uy * hk)}`;
+        el("path", { d, class: "svg-stirrup", "stroke-width": te, "stroke-linecap": "round", "stroke-linejoin": "round" }, svg);
+      };
+      for (let k = 1; k <= R.kx; k++) { const x = xl + k * (xr - xl) / (R.kx + 1); pts.push([x, yt], [x, yb]); if (R.holdX.includes(k)) pin(x, yt, x, yb); }
+      for (let k = 1; k <= R.ky; k++) { const y = yt + k * (yb - yt) / (R.ky + 1); pts.push([xl, y], [xr, y]); if (R.holdY.includes(k)) pin(xl, y, xr, y); }
+      pts.forEach(([x, y]) => el("circle", { cx: x, cy: y, r: rB, class: "svg-steel" }, svg));
+      dimH(svg, x0, x0 + w, y0 - 16, "h = " + fr(I.h, 0) + " cm");
+      dimV(svg, x0 + w + 16, y0, y0 + hh, "b = " + fr(I.b, 0));
+    }
+    text(svg, W / 2, H - 10, `${n} HA${phiL} · ${R.st.label}`, "middle", "svg-muted");
+  }
+
+  function drawElevation(R) {
+    const svg = $("elev"); svg.innerHTML = "";
+    const { I } = R;
+    const top = 26, bot = 314, Hc = bot - top, wcol = 46, x0 = 70;
+    const sc = Hc / (I.l * 100); // px par cm
+    el("rect", { x: x0 - 30, y: top - 14, width: wcol + 60, height: 14, class: "svg-slab", "stroke-width": 1 }, svg);
+    el("rect", { x: x0 - 30, y: bot, width: wcol + 60, height: 14, class: "svg-slab", "stroke-width": 1 }, svg);
+    el("rect", { x: x0, y: top, width: wcol, height: Hc, class: "svg-concrete", "stroke-width": 1.5 }, svg);
+    [x0 + 8, x0 + wcol - 8].forEach((x) => el("line", { x1: x, y1: top - 10, x2: x, y2: bot + 10, class: "svg-ink", "stroke-width": 2 }, svg));
+    const zone = Math.min(R.zone, I.l * 100 / 2);
+    const ys = [];
+    const add = (y) => { if (y >= top + 2 && y <= bot - 2) ys.push(y); };
+    for (let z = 5; z <= zone + 1e-6; z += R.sEnd) { add(top + z * sc); add(bot - z * sc); }
+    for (let z = zone + R.s; z < I.l * 100 - zone - 1e-6; z += R.s) add(top + z * sc);
+    ys.forEach((y) => el("line", { x1: x0 + 4, y1: y, x2: x0 + wcol - 4, y2: y, class: "svg-stirrup", "stroke-width": 1.6 }, svg));
+    const xd = x0 + wcol + 14;
+    const zEnd = zone * sc;
+    el("line", { x1: xd, y1: top, x2: xd, y2: bot, class: "svg-line", "stroke-width": 1 }, svg);
+    [top, top + zEnd, bot - zEnd, bot].forEach((y) => el("line", { x1: xd - 4, y1: y, x2: xd + 4, y2: y, class: "svg-ink", "stroke-width": 1 }, svg));
+    text(svg, xd + 8, top + zEnd / 2 + 4, `e = ${R.sEnd} cm`, "start", "svg-fill-accent");
+    text(svg, xd + 8, bot - zEnd / 2 + 4, `e = ${R.sEnd} cm`, "start", "svg-fill-accent");
+    text(svg, xd + 8, (top + bot) / 2 + 4, `e = ${R.s} cm`, "start", "svg-fill-accent");
+    text(svg, 14, (top + bot) / 2, `l = ${fr(I.l, 2)} m`, "middle", "svg-muted", { transform: `rotate(-90 14 ${(top + bot) / 2})` });
+  }
+
+  function render() {
+    const I = read();
+    document.querySelectorAll(".unit").forEach((e) => { e.textContent = I.unit === "t" ? "t" : "kN"; });
+    const errs = validate(I);
+    const verdict = $("verdict"), answer = $("answer"), warnings = $("warnings"), method = $("method"), tbody = $("note").tBodies[0];
+    if (errs.length) {
+      verdict.innerHTML = `<span class="chip bad">Données</span><span>Corrigez les champs signalés.</span>`;
+      method.innerHTML = ""; answer.innerHTML = ""; $("section").innerHTML = ""; $("elev").innerHTML = ""; tbody.innerHTML = "";
+      warnings.innerHTML = errs.map((e) => `<li class="bad">${e}</li>`).join("");
+      return;
+    }
+    const R = compute(I);
+    const bad = R.W.filter((w) => w[0] === "bad").length, warn = R.W.filter((w) => w[0] === "warn").length;
+    verdict.innerHTML = bad ? `<span class="chip bad">À revoir</span><span>Le poteau ne convient pas : voir ci-dessous.</span>`
+      : warn ? `<span class="chip warn">À vérifier</span><span>${warn} point${warn > 1 ? "s" : ""} d'attention.</span>`
+      : `<span class="chip ok">Vérifié</span><span>Résistance, dispositions constructives${mode === "gq" ? " et ELS" : ""} vérifiées.</span>`;
+    const mTxt = R.method === "ec2" ? "Eurocode 2 · section seule" : R.method === "rp" ? "Recommandations professionnelles · méthode simplifiée" : "Hors domaine";
+    method.innerHTML = `<span>λ = <b>${fr(R.lambda, 1)}</b> ${R.lambda <= R.lamLim ? "≤" : ">"} λ<sub>lim</sub> = <b>${fr(R.lamLim, 1)}</b></span><span class="chip ${R.method === "out" ? "bad" : R.method === "rp" ? "warn" : "ok"}">${mTxt}</span>`;
+    answer.innerHTML =
+      `<div><span class="k">Armatures longitudinales</span><span class="v">${R.n} HA${R.phiL}</span><span class="s">${fr(R.AsReal / 100)} cm² ≥ ${fr(R.AsRet / 100)} cm²</span></div>` +
+      `<div><span class="k">Cadres · zone courante</span><span class="v">${R.s} cm</span><span class="s">${R.st.label}${R.needPins ? " + épingles" : ""}</span></div>` +
+      `<div><span class="k">Cadres · extrémités</span><span class="v">${R.sEnd} cm</span><span class="s">sur ${fr(R.zone, 0)} cm</span></div>`;
+    const list = R.W.filter((w) => w[0] !== "info").concat(R.W.filter((w) => w[0] === "info"));
+    warnings.innerHTML = list.length ? list.map(([lvl, t]) => `<li class="${lvl === "bad" ? "bad" : lvl === "info" ? "okline" : ""}">${t}</li>`).join("")
+      : `<li class="okline">Sections d'acier, espacements, enrobage et contraintes conformes.</li>`;
+    tbody.innerHTML = R.N.map((r) => r.length === 1 ? `<tr class="sec"><td colspan="3">${r[0]}</td></tr>` : `<tr><td>${r[0]}</td><td class="f">${r[1]}</td><td class="v">${r[2]}</td></tr>`).join("");
+    drawSection(R); drawElevation(R);
+    window.__calc = R; window.dispatchEvent(new CustomEvent("calc-maj", { detail: R }));
+  }
+
+  function setShape(s) {
+    shape = s;
+    $("shape-rect").setAttribute("aria-pressed", s === "rect"); $("shape-circ").setAttribute("aria-pressed", s === "circ");
+    document.querySelectorAll("[data-shape]").forEach((e) => { e.hidden = e.dataset.shape !== s; });
+    render();
+  }
+  function setMode(m) {
+    mode = m;
+    $("mode-gq").setAttribute("aria-pressed", m === "gq"); $("mode-ned").setAttribute("aria-pressed", m === "ned");
+    document.querySelectorAll("[data-mode]").forEach((e) => { e.hidden = e.dataset.mode !== m; });
+    render();
+  }
+  function syncK() { document.querySelectorAll("[data-k]").forEach((e) => { e.hidden = $("support").value !== "k"; }); }
+
+  $("form").addEventListener("input", render);
+  $("form").addEventListener("change", () => { syncK(); render(); });
+  $("shape-rect").addEventListener("click", () => setShape("rect"));
+  $("shape-circ").addEventListener("click", () => setShape("circ"));
+  $("mode-gq").addEventListener("click", () => setMode("gq"));
+  $("mode-ned").addEventListener("click", () => setMode("ned"));
+  try { if (window.self === window.top) { $("print").hidden = false; $("print").addEventListener("click", () => window.print()); } } catch (e) {}
+  syncK(); render();
+})();
+</script>
+
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { CSS2DRenderer, CSS2DObject } from "three/addons/renderers/CSS2DRenderer.js";
+
+const $ = (id) => document.getElementById(id);
+const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const stage = $("stage3d");
+let renderer;
+try { renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true }); }
+catch (e) { stage.innerHTML = '<p class="nogl">WebGL n\'est pas disponible sur cet appareil : la vue 3D ne peut pas s\'afficher.</p>'; }
+
+if (renderer) {
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  stage.prepend(renderer.domElement);
+  const labels = new CSS2DRenderer(); labels.domElement.className = "labels"; stage.appendChild(labels.domElement);
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(35, 16 / 9, 0.01, 100);
+  const controls = new OrbitControls(camera, renderer.domElement); controls.enableDamping = true;
+  scene.add(new THREE.AmbientLight(0xffffff, 1.5));
+  const dl = new THREE.DirectionalLight(0xffffff, 1.6); dl.position.set(3, 5, 4); scene.add(dl);
+  const M = {
+    beton: new THREE.MeshStandardMaterial({ transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide, roughness: 0.9 }),
+    edge: new THREE.LineBasicMaterial({ transparent: true, opacity: 0.7 }),
+    long: new THREE.MeshStandardMaterial({ roughness: 0.5, metalness: 0.3 }),
+    top: new THREE.MeshStandardMaterial({ roughness: 0.5, metalness: 0.3 }),
+    trans: new THREE.MeshStandardMaterial({ roughness: 0.5, metalness: 0.3 })
+  };
+  const G = { beton: new THREE.Group(), long: new THREE.Group(), trans: new THREE.Group(), lbl: new THREE.Group() };
+  Object.values(G).forEach((g) => scene.add(g));
+  function theme() {
+    M.beton.color.set(css("--concrete")); M.edge.color.set(css("--ink"));
+    M.long.color.set(css("--steel")); M.top.color.set(css("--rebar")); M.trans.color.set(css("--rebar"));
+  }
+  function tube(points, r, mat, group) {
+    const path = new THREE.CurvePath();
+    for (let i = 0; i < points.length - 1; i++) if (points[i].distanceTo(points[i + 1]) > 1e-6) path.add(new THREE.LineCurve3(points[i], points[i + 1]));
+    const mesh = new THREE.Mesh(new THREE.TubeGeometry(path, Math.max(8, points.length * 2), r, 8, false), mat); group.add(mesh);
+    // fonds pleins aux deux extrémités
+    [[points[0], points[1]], [points[points.length - 1], points[points.length - 2]]].forEach(([e, n]) => {
+      const disc = new THREE.Mesh(new THREE.CircleGeometry(r, 12), mat);
+      disc.position.copy(e); disc.lookAt(e.clone().multiplyScalar(2).sub(n)); group.add(disc);
+    });
+  }
+  // Barre HA pleine : cylindre fermé aux deux bouts, avec deux nervures longitudinales
+  // et des verrous inclinés (inclinaison opposée sur chaque demi-circonférence), comme une barre à haute adhérence.
+  function ribbed(P1, P2, r, mat, group) {
+    const d = P2.clone().sub(P1), len = d.length(), pitch = Math.max(1.4 * r, 0.006);   // pas des verrous ≈ 0,7 ϕ
+    const segs = Math.min(1600, Math.ceil(len / pitch * 6)), g = new THREE.CylinderGeometry(r, r, len, 24, segs, false);
+    const p = g.attributes.position, h = 0.11 * r;   // hauteur des verrous, légèrement accentuée pour la lecture
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), y = p.getY(i), z = p.getZ(i), rr = Math.hypot(x, z);
+      if (rr < r * 0.999 || Math.abs(Math.abs(y) - len / 2) < 1e-9) continue;   // fonds plats laissés tels quels
+      const th = Math.atan2(z, x), half = Math.sin(th) >= 0 ? 1 : -1;
+      const s = ((y / pitch + half * th / (2 * Math.PI) * 1.2) % 1 + 1) % 1;       // verrous inclinés
+      let bump = s < 0.3 ? Math.sin(Math.PI * s / 0.3) * h : 0;
+      const dl = Math.min(Math.abs(Math.sin(th)), 1);                                  // nervures longitudinales à 0° et 180°
+      if (dl < 0.12) bump = Math.max(bump, h * 0.9 * (1 - dl / 0.12));
+      const k = (rr + bump) / rr; p.setX(i, x * k); p.setZ(i, z * k);
+    }
+    g.computeVertexNormals();
+    const m = new THREE.Mesh(g, mat);
+    m.position.copy(P1).addScaledVector(d, 0.5);
+    m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
+    group.add(m);
+  }
+  function label(txt, pos, cls = "") { const e = document.createElement("div"); e.className = "lbl3 " + cls; e.innerHTML = txt; const o = new CSS2DObject(e); o.position.copy(pos); G.lbl.add(o); }
+  function clear(g) { while (g.children.length) { const o = g.children.pop(); if (o.geometry) o.geometry.dispose(); if (o.element) o.element.remove(); } }
+
+  // ---------- Armatures transversales : dessin soigné ----------
+  // Le cadre s'enroule autour des barres longitudinales (rayon de l'axe = rayon de la barre + rayon du cadre),
+  // il se ferme dans l'angle supérieur gauche par deux crochets à 135° dont les retours (10 ϕ ≥ 70 mm) entrent dans le noyau.
+  // Le cadre monte d'un diamètre sur son tour, pour que les deux retours ne se superposent pas.
+  const DEG = Math.PI / 180, K = Math.SQRT1_2;
+  const legOf = (phi, room) => Math.min(Math.max(10 * phi, 0.07), room);
+  function arcPts(P, c, rho, t0, t1) {
+    const n = Math.max(3, Math.ceil(Math.abs(t1 - t0) / (Math.PI / 18)));
+    for (let i = 0; i <= n; i++) { const t = t0 + (t1 - t0) * i / n; P.push([c.u + rho * Math.cos(t), c.v + rho * Math.sin(t)]); }
+  }
+  function toTube(P2, phi, map, mat, group) {
+    const L = P2.length, pts = P2.map(([u, v], i) => map(u, v, phi * i / (L - 1)));
+    tube(pts, phi / 2, mat, group);
+  }
+  // corners : [haut gauche, haut droit, bas droit, bas gauche], chacun {u, v, r} = centre et rayon de la barre d'angle
+  function cadreRect(corners, phi, map, mat, group) {
+    const [TL, TR, BR, BL] = corners, rho = (c) => c.r + phi / 2;
+    const w = TR.u - TL.u, h = TL.v - BL.v, leg = legOf(phi, 0.45 * Math.min(w, h));
+    const P = [], p225 = [TL.u + rho(TL) * Math.cos(225 * DEG), TL.v + rho(TL) * Math.sin(225 * DEG)];
+    P.push([p225[0] + K * leg, p225[1] - K * leg]);           // retour du premier crochet, dans le noyau
+    arcPts(P, TL, rho(TL), 225 * DEG, 90 * DEG);               // crochet à 135° autour de la barre d'angle
+    arcPts(P, TR, rho(TR), 90 * DEG, 0);
+    arcPts(P, BR, rho(BR), 0, -90 * DEG);
+    arcPts(P, BL, rho(BL), -90 * DEG, -180 * DEG);
+    arcPts(P, TL, rho(TL), 180 * DEG, 45 * DEG);               // second crochet à 135°
+    const e = P[P.length - 1]; P.push([e[0] + K * leg, e[1] - K * leg]);
+    toTube(P, phi, map, mat, group);
+  }
+  // Cerce : cercle autour des barres (rb = rayon du cercle des axes des barres, rL = rayon d'une barre), crochets à 135° vers l'intérieur
+  function cerce(rb, rL, phi, map, mat, group) {
+    const R0 = rb + rL + phi / 2, leg = legOf(phi, 0.8 * R0), P = [];
+    const t0 = 90 * DEG, t1 = t0 - 2 * Math.PI - 25 * DEG;   // un tour complet + recouvrement
+    const at = (t) => [R0 * Math.cos(t), R0 * Math.sin(t)];
+    const T = (t) => [Math.sin(t), -Math.cos(t)], Rh = (t) => [Math.cos(t), Math.sin(t)];   // tangente (sens horaire) et radiale
+    const s0 = at(t0), T0 = T(t0), R0h = Rh(t0);
+    P.push([s0[0] + (K * T0[0] - K * R0h[0]) * leg, s0[1] + (K * T0[1] - K * R0h[1]) * leg]);
+    arcPts(P, { u: 0, v: 0 }, R0, t0, t1);
+    const e = at(t1), T1 = T(t1), R1h = Rh(t1);
+    P.push([e[0] + (-K * T1[0] - K * R1h[0]) * leg, e[1] + (-K * T1[1] - K * R1h[1]) * leg]);
+    toTube(P, phi, map, mat, group);
+  }
+  // Épingle (étrier) entre deux barres A et B {u, v, r} : elle longe les barres et s'ancre par un crochet à 180° autour de chacune
+  function epingle(A, B, phi, map, mat, group, side = 1) {
+    const du = B.u - A.u, dv = B.v - A.v, L = Math.hypot(du, dv), d = [du / L, dv / L], n = [-d[1] * side, d[0] * side];
+    const leg = Math.min(Math.max(4 * phi, 0.05), 0.4 * L);   // retour droit de 4 ϕ ≥ 50 mm après un crochet à 180°
+    const hookAt = (C, dir) => {          // arrive sur C en suivant dir, s'enroule de 180°, puis retour droit
+      const rho = C.r + phi / 2, a0 = Math.atan2(n[1], n[0]);
+      const sg = (-Math.sin(a0) * dir[0] + Math.cos(a0) * dir[1]) > 0 ? 1 : -1, a1 = a0 + sg * 180 * DEG;
+      const P = []; arcPts(P, C, rho, a0, a1);
+      const t = [-Math.sin(a1) * sg, Math.cos(a1) * sg], e = P[P.length - 1];
+      P.push([e[0] + t[0] * leg, e[1] + t[1] * leg]);
+      return P;
+    };
+    const P = hookAt(A, [-d[0], -d[1]]).reverse().concat(hookAt(B, d));
+    toTube(P, phi, map, mat, group);
+  }
+
+  let first = true, span = 1.5, axis = "x";
+  function build(R) {
+    // Poteau : axe vertical y (hauteur 1 m), section dans le plan x (grand côté h) / z (petit côté b). Unités : cm et mm.
+    const I = R.I, c = I.c / 100, pL = R.phiL / 1000, pT = R.phiT / 1000, dp = R.dprime / 1000, L = 1;
+    axis = "y"; const at = (u, v, y) => V(u, y, v);
+    if (R.circ) {
+      const D = I.D / 100; span = Math.max(L, D) * 0.9;
+      const g = new THREE.CylinderGeometry(D / 2, D / 2, L, 48), m = new THREE.Mesh(g, M.beton); m.position.y = L / 2; m.renderOrder = 2; G.beton.add(m);
+      const e = new THREE.LineSegments(new THREE.EdgesGeometry(g, 30), M.edge); e.position.y = L / 2; G.beton.add(e);
+      const rb = D / 2 - dp;
+      for (let k = 0; k < R.n; k++) { const t = -Math.PI / 2 + k * 2 * Math.PI / R.n; ribbed(at(rb * Math.cos(t), rb * Math.sin(t), 0), at(rb * Math.cos(t), rb * Math.sin(t), L), pL / 2, M.long, G.long); }
+      const s = R.s / 100;
+      for (let y = Math.min(0.05, s / 2); y < L - 1e-6; y += s) cerce(rb, pL / 2, pT, (u, v, a) => at(u, v, y + a), M.trans, G.trans);
+      label(`${R.n} HA${R.phiL}`, at(D / 2 + 0.03, 0, L));
+    } else {
+      const b = I.b / 100, h = I.h / 100; span = Math.max(L, h) * 0.9;
+      const g = new THREE.BoxGeometry(h, L, b), m = new THREE.Mesh(g, M.beton); m.position.y = L / 2; m.renderOrder = 2; G.beton.add(m);
+      const e = new THREE.LineSegments(new THREE.EdgesGeometry(g), M.edge); e.position.y = L / 2; G.beton.add(e);
+      const xl = -h / 2 + dp, xr = -xl, zt = -b / 2 + dp, zb = -zt;
+      const pos = [[xl, zt], [xr, zt], [xl, zb], [xr, zb]], uk = [], vk = [];
+      for (let k = 1; k <= R.kx; k++) { const u = xl + k * (xr - xl) / (R.kx + 1); pos.push([u, zt], [u, zb]); uk.push([k, u]); }
+      for (let k = 1; k <= R.ky; k++) { const v = zt + k * (zb - zt) / (R.ky + 1); pos.push([xl, v], [xr, v]); vk.push([k, v]); }
+      pos.forEach(([u, v]) => ribbed(at(u, v, 0), at(u, v, L), pL / 2, M.long, G.long));
+      const s = R.s / 100, r = pL / 2;
+      const corners = [{ u: xl, v: zb, r }, { u: xr, v: zb, r }, { u: xr, v: zt, r }, { u: xl, v: zt, r }];
+      for (let y = Math.min(0.05, s / 2); y < L - 1e-6; y += s) {
+        cadreRect(corners, pT, (u, v, a) => at(u, v, y + a), M.trans, G.trans);
+        uk.filter(([k]) => R.holdX.includes(k)).forEach(([, u]) => epingle({ u, v: zt, r }, { u, v: zb, r }, pT, (uu, vv, a) => at(uu, vv, y + 0.015 + a), M.trans, G.trans));
+        vk.filter(([k]) => R.holdY.includes(k)).forEach(([, v]) => epingle({ u: xl, v, r }, { u: xr, v, r }, pT, (uu, vv, a) => at(uu, vv, y + 0.015 + a), M.trans, G.trans));
+      }
+      label(`${R.n} HA${R.phiL}`, at(h / 2 + 0.03, 0, L));
+    }
+    controls.target.set(0, L / 2, 0);
+    label(`${R.st.label} · e = ${R.s} cm${R.needPins ? " + épingles" : ""} · crochets 135°`, at(0, 0, L + 0.08), "r");
+    label("1 m", at(0, 0, -0.06));
+  }
+
+  function view(k) {
+    const t = controls.target, d = span * 2.2;
+    camera.fov = k === "sec" ? 10 : 35; camera.updateProjectionMatrix();   // vue de section quasi orthogonale
+    if (k === "sec") camera.position.copy(t).add(axis === "x" ? V(d * 4, 0.02, 0.001) : V(0.001, d * 4, 0.02));
+    else if (k === "side") camera.position.copy(t).add(axis === "x" ? V(0.001, 0.05, d) : V(d, 0.02, 0.001));
+    else camera.position.copy(t).add(axis === "x" ? V(d * 0.75, d * 0.45, d * 0.9) : V(d * 0.8, d * 0.5, d * 0.8));
+    controls.update();
+  }
+  function vis() {
+    G.beton.visible = $("v-beton").checked; G.long.visible = $("v-long").checked; G.trans.visible = $("v-trans").checked;
+    stage.classList.toggle("nolabels", !$("v-lbl").checked);
+  }
+  ["v-beton", "v-long", "v-trans", "v-lbl"].forEach((id) => $(id).addEventListener("change", vis));
+  $("v-iso").addEventListener("click", () => view("iso"));
+  $("v-sec").addEventListener("click", () => view("sec"));
+  $("v-side").addEventListener("click", () => view("side"));
+  const resize = () => { const w = stage.clientWidth, hh = stage.clientHeight; renderer.setSize(w, hh, false); labels.setSize(w, hh); camera.aspect = w / hh; camera.updateProjectionMatrix(); };
+  new ResizeObserver(resize).observe(stage); resize();
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", theme);
+  theme();
+  const go = (R) => { Object.values(G).forEach(clear); build(R); if (first) { view("iso"); first = false; } vis(); };
+  window.addEventListener("calc-maj", (e) => go(e.detail));
+  if (window.__calc) go(window.__calc);
+  const loop = () => { controls.update(); renderer.render(scene, camera); labels.render(scene, camera); requestAnimationFrame(loop); };
+  loop();
+}
+</script>
+</body>
+</html>

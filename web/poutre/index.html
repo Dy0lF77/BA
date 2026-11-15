@@ -1,0 +1,1017 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="../favicon.png" type="image/png">
+<title>Calculette poutre flexion</title>
+<meta name="description" content="Calculette poutre flexion : dimensionnement et ferraillage d'une poutre rectangulaire en béton armé selon l'Eurocode 2, avec note de calcul détaillée.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Lato:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout : feuille de plan (comme mhenni.tn) — saisie à gauche, résultat et coupe à droite, note de calcul pleine largeur */
+:root{
+  --paper:#F2F4F3; --sheet:#FBFCFB; --ink:#16202B; --muted:#56616C;
+  --line:#CBD3D9; --grid:rgba(31,79,160,.07); --accent:#1F4FA0; --accent-ink:#FFFFFF; --rebar:#B5552C;
+  --concrete:#DDE2E5; --steel:#1B2A38; --ok:#2E7D4F; --warn:#A8620A; --bad:#B3261E;
+  --ok-bg:#E5F2EA; --warn-bg:#FBF0DC; --bad-bg:#FBE7E5;
+  --f-display:"Barlow Condensed","Arial Narrow",Arial,sans-serif;
+  --f-body:"Lato",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --paper:#0D1622; --sheet:#121D2B; --ink:#E4EAF0; --muted:#97A5B4;
+  --line:#2A3A4E; --grid:rgba(120,165,235,.07); --accent:#7FA8EE; --accent-ink:#0D1622; --rebar:#E08A5F;
+  --concrete:#2B3A4C; --steel:#E4EAF0; --ok:#6CC992; --warn:#E8B14F; --bad:#F08A80;
+  --ok-bg:#16301F; --warn-bg:#33270F; --bad-bg:#3A1A18; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --paper:#0D1622; --sheet:#121D2B; --ink:#E4EAF0; --muted:#97A5B4;
+  --line:#2A3A4E; --grid:rgba(120,165,235,.07); --accent:#7FA8EE; --accent-ink:#0D1622; --rebar:#E08A5F;
+  --concrete:#2B3A4C; --steel:#E4EAF0; --ok:#6CC992; --warn:#E8B14F; --bad:#F08A80;
+  --ok-bg:#16301F; --warn-bg:#33270F; --bad-bg:#3A1A18; color-scheme:dark}
+
+*{box-sizing:border-box}
+body{
+  background-color:var(--paper);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:24px 24px;
+  color:var(--ink); font-family:var(--f-body); font-size:16px; line-height:1.6;
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));
+  padding-block:clamp(20px,4vw,48px);
+}
+a{color:var(--accent); text-underline-offset:3px}
+:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+.wrap{max-width:1180px; margin:0 auto; display:flex; flex-direction:column; gap:clamp(24px,4vw,40px)}
+.num{font-variant-numeric:tabular-nums}
+
+/* En-tête */
+.sheet{background:var(--sheet); border:1.5px solid var(--ink); position:relative}
+.sheet::before{content:""; position:absolute; inset:6px; border:1px solid var(--line); pointer-events:none}
+.head{display:grid; grid-template-columns:auto 1fr; gap:clamp(16px,3vw,32px); align-items:center; padding:clamp(20px,4vw,36px)}
+.avatar{width:clamp(72px,10vw,104px); aspect-ratio:1; border-radius:50%; border:2px solid var(--ink); overflow:hidden; background:var(--paper); outline:1px dashed var(--accent); outline-offset:5px}
+.avatar img{width:100%; height:100%; object-fit:cover; display:block}
+.head-text{display:flex; flex-direction:column; gap:6px; min-width:0}
+.back{font-family:var(--f-mono); font-size:12px; color:var(--muted); text-decoration:none; width:max-content}
+.back:hover{color:var(--accent)}
+h1{font-family:var(--f-display); font-weight:700; font-size:clamp(40px,7vw,76px); line-height:.92; margin:0; text-transform:uppercase}
+h1 span{color:var(--accent)}
+.lede{margin:0; color:var(--muted); max-width:62ch}
+.cartouche{border-top:1.5px solid var(--ink); display:grid; grid-template-columns:repeat(4,1fr)}
+.cell{padding:10px 16px; border-right:1px solid var(--line); min-width:0}
+.cell:last-child{border-right:0}
+.cell dt{font-family:var(--f-mono); font-size:10.5px; letter-spacing:.12em; text-transform:uppercase; color:var(--muted)}
+.cell dd{margin:2px 0 0; font-family:var(--f-display); font-size:19px; font-weight:600; line-height:1.2}
+
+/* Corps : saisie + résultat */
+.main{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.15fr); gap:24px; align-items:start}
+.panel{background:var(--sheet); border:1.5px solid var(--ink); min-width:0}
+.panel-title{display:flex; justify-content:space-between; align-items:baseline; gap:12px; padding:12px 18px; border-bottom:1.5px solid var(--ink)}
+.panel-title h2{font-family:var(--f-display); font-size:24px; font-weight:600; text-transform:uppercase; margin:0; line-height:1}
+.panel-title .ref{font-family:var(--f-mono); font-size:12px; color:var(--rebar)}
+fieldset{border:0; border-bottom:1px solid var(--line); margin:0; padding:14px 18px 18px; display:grid; grid-template-columns:1fr 1fr; gap:12px 14px}
+fieldset:last-of-type{border-bottom:0}
+legend{font-family:var(--f-mono); font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:var(--rebar); padding:14px 0 0; float:left; width:100%; grid-column:1/-1}
+.field{display:flex; flex-direction:column; gap:4px; min-width:0}
+.field.full{grid-column:1/-1}
+.field label{font-size:13.5px; color:var(--ink); line-height:1.3}
+.field label small{color:var(--muted)}
+.in{display:flex; align-items:stretch; border:1.5px solid var(--line); background:var(--paper)}
+.in:focus-within{border-color:var(--accent)}
+.in input,.in select{flex:1; min-width:0; border:0; background:transparent; color:var(--ink); font:500 15px var(--f-mono); padding:8px 10px; font-variant-numeric:tabular-nums}
+.in input:focus,.in select:focus{outline:none}
+.in .u{font-family:var(--f-mono); font-size:12px; color:var(--muted); padding:0 10px; display:flex; align-items:center; border-left:1px solid var(--line); white-space:nowrap}
+.in.invalid{border-color:var(--bad)}
+.seg{grid-column:1/-1; display:flex; border:1.5px solid var(--ink); width:max-content; max-width:100%}
+.seg button{font:500 13px var(--f-mono); padding:7px 14px; border:0; background:var(--sheet); color:var(--ink); cursor:pointer}
+.seg button+button{border-left:1.5px solid var(--ink)}
+.seg button[aria-pressed="true"]{background:var(--ink); color:var(--sheet)}
+.hint{grid-column:1/-1; font-size:12.5px; color:var(--muted); margin:0}
+
+/* Résultat */
+.result{position:sticky; top:calc(env(safe-area-inset-top,0px) + 16px)}
+.verdict{display:flex; align-items:center; gap:10px; padding:10px 18px; border-bottom:1px solid var(--line); font-size:14px}
+.chip{font:500 11.5px var(--f-mono); letter-spacing:.06em; text-transform:uppercase; padding:3px 9px; border:1px solid currentColor}
+.chip.ok{color:var(--ok); background:var(--ok-bg)}
+.chip.warn{color:var(--warn); background:var(--warn-bg)}
+.chip.bad{color:var(--bad); background:var(--bad-bg)}
+.answer{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); border-bottom:1px solid var(--line)}
+.answer > div{padding:14px 18px; border-right:1px solid var(--line); min-width:0; display:flex; flex-direction:column; gap:2px}
+.answer > div:last-child{border-right:0}
+.answer .k{font-family:var(--f-mono); font-size:10.5px; letter-spacing:.12em; text-transform:uppercase; color:var(--muted)}
+.answer .v{font-family:var(--f-display); font-size:clamp(26px,3.2vw,34px); font-weight:700; line-height:1.05; color:var(--accent)}
+.answer .s{font-family:var(--f-mono); font-size:12px; color:var(--muted)}
+.drawing{padding:8px 12px; border-bottom:1px solid var(--line)}
+.drawing svg{display:block; width:100%; height:auto; max-height:420px}
+.legend{display:flex; flex-wrap:wrap; gap:6px 16px; padding:0 18px 12px; font:12px var(--f-mono); color:var(--muted)}
+.legend i{display:inline-block; width:10px; height:10px; border-radius:50%; background:var(--steel); margin-right:6px; vertical-align:-1px}
+.legend i.t{background:var(--rebar)}
+.legend i.c{border-radius:0; background:var(--concrete); border:1px solid var(--ink)}
+.warnings{list-style:none; margin:0; padding:12px 18px; display:flex; flex-direction:column; gap:8px}
+.warnings li{display:grid; grid-template-columns:auto 1fr; gap:10px; font-size:14px; line-height:1.45}
+.warnings li::before{content:"!"; font:700 12px var(--f-mono); width:20px; height:20px; display:grid; place-items:center; border:1.5px solid var(--warn); color:var(--warn); margin-top:1px}
+.warnings li.bad::before{border-color:var(--bad); color:var(--bad)}
+.warnings li.okline::before{content:"✓"; border-color:var(--ok); color:var(--ok)}
+
+/* Note de calcul */
+.note-head{display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; padding:12px 18px; border-bottom:1.5px solid var(--ink)}
+.note-head h2{font-family:var(--f-display); font-size:24px; font-weight:600; text-transform:uppercase; margin:0}
+.btn{font:500 13px var(--f-mono); padding:8px 14px; border:1.5px solid var(--ink); background:var(--sheet); color:var(--ink); cursor:pointer}
+.btn:hover{background:var(--ink); color:var(--sheet)}
+.table-wrap{overflow-x:auto}
+table{width:100%; border-collapse:collapse; font-size:14.5px}
+th,td{text-align:left; padding:8px 18px; border-bottom:1px solid var(--line); vertical-align:top}
+td.f{font-family:var(--f-mono); font-size:13px; color:var(--muted); white-space:nowrap}
+td.v{font-family:var(--f-mono); font-size:13.5px; text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums}
+td.v b{color:var(--accent); font-weight:600}
+tr.sec td{font-family:var(--f-mono); font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:var(--rebar); padding-top:18px; border-bottom:1.5px solid var(--ink)}
+.schema{padding:8px 12px 4px}
+.schema svg{display:block; width:100%; height:auto}
+.two{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:24px; align-items:start}
+.help{padding:14px 18px 18px; display:flex; flex-direction:column; gap:10px; font-size:14.5px}
+.help ul{margin:0; padding-left:18px; display:flex; flex-direction:column; gap:4px}
+.help p{margin:0}
+
+/* SVG */
+.svg-ink{stroke:var(--ink)} .svg-fill-ink{fill:var(--ink)}
+.svg-muted{fill:var(--muted)} .svg-line{stroke:var(--line)}
+.svg-concrete{fill:var(--concrete); stroke:var(--ink)}
+.svg-steel{fill:var(--steel)} .svg-rebar{fill:var(--rebar)}
+.svg-stirrup{stroke:var(--rebar); fill:none}
+.svg-accent{stroke:var(--accent)} .svg-fill-accent{fill:var(--accent)}
+.svg-area-v{fill:var(--accent); fill-opacity:.14; stroke:var(--accent)}
+.svg-area-m{fill:var(--rebar); fill-opacity:.14; stroke:var(--rebar)}
+svg text{font-family:var(--f-mono); font-size:12px}
+
+footer{font-family:var(--f-mono); font-size:12px; color:var(--muted); display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px; border-top:1px solid var(--line); padding-top:14px}
+
+@media (max-width:900px){
+  .main,.two{grid-template-columns:1fr}
+  .result{position:static}
+}
+@media (max-width:560px){
+  .cartouche{grid-template-columns:1fr 1fr}
+  .cell:nth-child(2){border-right:0}
+  .cell:nth-child(-n+2){border-bottom:1px solid var(--line)}
+  fieldset{grid-template-columns:1fr}
+  .answer{grid-template-columns:1fr}
+  .answer > div{border-right:0; border-bottom:1px solid var(--line)}
+  .head{grid-template-columns:1fr}
+  th,td{padding:8px 12px}
+}
+@media print{
+  body{background:#fff; padding:0}
+  .no-print,.inputs,.back{display:none!important}
+  .main{grid-template-columns:1fr}
+  .result{position:static}
+  .sheet,.panel{break-inside:avoid}
+}
+/* Vue 3D */
+.stage3d{position:relative; aspect-ratio:16/9; min-height:320px; max-height:560px; width:100%; overflow:hidden; border-bottom:1px solid var(--line);
+  background-color:var(--sheet); background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px); background-size:24px 24px}
+.stage3d canvas{display:block; width:100%; height:100%; touch-action:none}
+.stage3d .labels{position:absolute; inset:0; pointer-events:none}
+.stage3d .hud{position:absolute; left:12px; top:10px; font:11px var(--f-mono); color:var(--muted); pointer-events:none}
+.stage3d .views{position:absolute; right:10px; top:10px; display:flex; flex-direction:column; gap:6px}
+.stage3d .views .btn{padding:5px 10px; font-size:12px}
+.toolbar3d{display:flex; flex-wrap:wrap; gap:8px 16px; align-items:center; padding:10px 18px; border-bottom:1px solid var(--line); font-size:13.5px}
+.toolbar3d label{display:flex; align-items:center; gap:6px}
+.lbl3{font:500 12px var(--f-mono); color:var(--ink); background:var(--sheet); border:1px solid var(--line); padding:1px 6px; white-space:nowrap}
+.lbl3.r{color:var(--rebar); border-color:var(--rebar)}
+.lbl3.a{color:var(--accent); border-color:var(--accent)}
+.stage3d.nolabels .lbl3{visibility:hidden}
+.nogl{padding:24px 18px; font-size:14.5px; color:var(--bad)}
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<main class="wrap">
+
+  <header class="sheet">
+    <div class="head">
+      <div class="avatar"><img src="data:image/webp;base64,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" alt="Habib Mhenni" width="104" height="104"></div>
+      <div class="head-text">
+        <a class="back" href="https://calculette.mhenni.tn/">← Toutes les calculettes</a>
+        <h1>Calculette <span>poutre flexion</span></h1>
+        <p class="lede">Dimensionnement et ferraillage d'une poutre rectangulaire en béton armé selon l'Eurocode 2. Les résultats se mettent à jour à chaque saisie, avec la note de calcul complète.</p>
+      </div>
+    </div>
+    <dl class="cartouche">
+      <div class="cell"><dt>Norme</dt><dd>EN 1992-1-1</dd></div>
+      <div class="cell"><dt>Élément</dt><dd>Poutre isostatique</dd></div>
+      <div class="cell"><dt>Vérifications</dt><dd>ELU flexion · effort tranchant</dd></div>
+      <div class="cell"><dt>Version</dt><dd>2.0 · 2026</dd></div>
+    </dl>
+  </header>
+
+  <div class="main">
+    <form class="panel inputs" id="form" autocomplete="off" onsubmit="return false">
+      <div class="panel-title"><h2>Données</h2><span class="ref">A.1</span></div>
+
+      <fieldset>
+        <legend>Géométrie de la section</legend>
+        <div class="field"><label for="bw">Largeur b<sub>w</sub></label><div class="in"><input id="bw" type="number" inputmode="decimal" min="10" max="100" step="1" value="30"><span class="u">cm</span></div></div>
+        <div class="field"><label for="h">Hauteur h</label><div class="in"><input id="h" type="number" inputmode="decimal" min="15" max="150" step="1" value="60"><span class="u">cm</span></div></div>
+        <div class="field"><label for="c">Enrobage des cadres c</label><div class="in"><input id="c" type="number" inputmode="decimal" min="1" max="10" step="0.5" value="3"><span class="u">cm</span></div></div>
+        <div class="field"><label for="exposure">Classe d'exposition</label><div class="in"><select id="exposure">
+          <option value="XC1" selected>XC1 · sec ou humide en permanence</option>
+          <option value="XC2">XC2 · humide, rarement sec</option>
+          <option value="XC3">XC3 · humidité modérée</option>
+          <option value="XC4">XC4 · alternance humide / sec</option>
+          <option value="XD1">XD1 · chlorures, humidité modérée</option>
+          <option value="XD2">XD2 · chlorures, humide</option>
+          <option value="XD3">XD3 · chlorures, alternance</option>
+        </select></div></div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Sollicitations</legend>
+        <div class="seg" role="group" aria-label="Mode de saisie">
+          <button type="button" id="mode-charges" aria-pressed="true">Charges</button>
+          <button type="button" id="mode-moments" aria-pressed="false">Moments</button>
+        </div>
+        <div class="field" data-mode="charges"><label for="g">Charge permanente g* <small>(hors poids propre)</small></label><div class="in"><input id="g" type="number" inputmode="decimal" min="0" step="0.5" value="20"><span class="u">kN/m</span></div></div>
+        <div class="field" data-mode="charges"><label for="q">Charge d'exploitation q</label><div class="in"><input id="q" type="number" inputmode="decimal" min="0" step="0.5" value="5"><span class="u">kN/m</span></div></div>
+        <div class="field" data-mode="charges"><label for="L">Portée L</label><div class="in"><input id="L" type="number" inputmode="decimal" min="1" max="20" step="0.1" value="6"><span class="u">m</span></div></div>
+        <p class="hint" data-mode="charges">Poutre sur deux appuis simples, charges uniformément réparties. Le poids propre est ajouté automatiquement (25 kN/m³).</p>
+        <div class="field" data-mode="moments" hidden><label for="med">Moment ELU M<sub>Ed</sub></label><div class="in"><input id="med" type="number" inputmode="decimal" step="1" value="150"><span class="u">kN·m</span></div></div>
+        <div class="field" data-mode="moments" hidden><label for="mser">Moment ELS M<sub>ser</sub></label><div class="in"><input id="mser" type="number" inputmode="decimal" step="1" value="110"><span class="u">kN·m</span></div></div>
+        <div class="field" data-mode="moments" hidden><label for="ved">Effort tranchant V<sub>Ed</sub></label><div class="in"><input id="ved" type="number" inputmode="decimal" step="1" value="100"><span class="u">kN</span></div></div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Matériaux</legend>
+        <div class="field"><label for="concrete">Béton</label><div class="in"><select id="concrete">
+          <option>C20/25</option><option selected>C25/30</option><option>C30/37</option><option>C35/45</option><option>C40/50</option><option>C45/55</option><option>C50/60</option>
+        </select></div></div>
+        <div class="field"><label for="steel">Acier longitudinal</label><div class="in"><select id="steel"><option value="400">FeE400 (S400)</option><option value="500" selected>FeE500 (S500)</option></select></div></div>
+        <div class="field"><label for="gc">γ<sub>c</sub> béton</label><div class="in"><input id="gc" type="number" inputmode="decimal" min="1" step="0.05" value="1.5"></div></div>
+        <div class="field"><label for="gs">γ<sub>s</sub> acier</label><div class="in"><input id="gs" type="number" inputmode="decimal" min="1" step="0.05" value="1.15"></div></div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Armatures</legend>
+        <div class="field"><label for="phi">Barres longitudinales</label><div class="in"><select id="phi">
+          <option value="8">HA8</option><option value="10">HA10</option><option value="12">HA12</option><option value="14" selected>HA14</option><option value="16">HA16</option><option value="20">HA20</option><option value="25">HA25</option><option value="32">HA32</option>
+        </select></div></div>
+        <div class="field"><label for="stirrup">Cadres</label><div class="in"><select id="stirrup">
+          <option value="RL6" selected>RL ϕ6 (rond lisse)</option><option value="RL8">RL ϕ8 (rond lisse)</option><option value="HA8">HA8</option><option value="HA10">HA10</option>
+        </select></div></div>
+        <div class="field"><label for="files">Fils verticaux</label><div class="in"><select id="files">
+          <option value="exact" selected>Nombre exact (haut et bas indépendants)</option><option value="same">Même nombre en haut et en bas</option>
+        </select></div></div>
+        <div class="field"><label for="montage">Aciers de montage</label><div class="in"><select id="montage">
+          <option value="10" selected>HA10</option><option value="12">HA12</option><option value="14">HA14</option>
+        </select></div></div>
+        <div class="field full"><label for="inner">Armatures transversales intérieures</label><div class="in"><select id="inner">
+          <option value="none" selected>Aucune : cadre général seul</option><option value="epingle">Épingles sur les fils intérieurs</option><option value="etrier">Étriers sur les fils intérieurs (par paires)</option>
+        </select></div></div>
+        <p class="hint">Avec « même nombre », chaque fil vertical a une barre en bas et une barre en haut : on ajoute en haut autant de barres qu'il y a de fils en bas. Les épingles et les étriers tiennent les fils intérieurs, à l'espacement des cadres ; leurs brins comptent dans A<sub>sw</sub> pour l'effort tranchant.</p>
+      </fieldset>
+    </form>
+
+    <section class="panel result" aria-live="polite" aria-labelledby="h-res">
+      <div class="panel-title"><h2 id="h-res">Ferraillage</h2><span class="ref">A.2</span></div>
+      <div class="verdict" id="verdict"></div>
+      <div class="answer" id="answer"></div>
+      <div class="drawing"><svg id="section" viewBox="0 0 420 400" role="img" aria-label="Coupe transversale de la poutre ferraillée"></svg></div>
+      <div class="legend"><span><i></i>Aciers tendus</span><span><i class="t"></i>Aciers supérieurs</span><span><i class="c"></i>Béton</span></div>
+      <ul class="warnings" id="warnings"></ul>
+    </section>
+  </div>
+
+  <section class="panel" aria-labelledby="h-3d">
+    <div class="panel-title"><h2 id="h-3d">Vue 3D · ferraillage</h2><span class="ref">A.3</span></div>
+    <div class="toolbar3d">
+      <label><input type="checkbox" id="v-beton" checked> Béton</label>
+      <label><input type="checkbox" id="v-long" checked> Armatures longitudinales</label>
+      <label><input type="checkbox" id="v-trans" checked> Armatures transversales</label>
+      <label><input type="checkbox" id="v-lbl" checked> Étiquettes</label>
+    </div>
+    <div class="stage3d" id="stage3d">
+      <div class="hud">Tronçon de 1 m de poutre · faire tourner avec la souris ou le doigt</div>
+      <div class="views">
+        <button type="button" class="btn" id="v-iso">Vue 3D</button>
+        <button type="button" class="btn" id="v-sec">Section</button>
+        <button type="button" class="btn" id="v-side">Côté</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="note-head">
+      <h2>Note de calcul</h2>
+      <button type="button" class="btn no-print" id="print" hidden>Imprimer la note</button>
+    </div>
+    <div class="table-wrap"><table id="note"><thead><tr><th>Grandeur</th><th>Formule</th><th style="text-align:right">Valeur</th></tr></thead><tbody></tbody></table></div>
+  </section>
+
+  <div class="two">
+    <section class="panel" id="schema-panel">
+      <div class="panel-title"><h2>Schéma mécanique</h2><span class="ref">A.4</span></div>
+      <div class="schema"><svg id="schema" viewBox="0 0 600 440" role="img" aria-label="Schéma mécanique : charge, effort tranchant et moment fléchissant"></svg></div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-title"><h2>Hypothèses</h2><span class="ref">A.5</span></div>
+      <div class="help">
+        <ul>
+          <li>Combinaison ELU fondamentale : 1,35 G + 1,5 Q. ELS caractéristique : G + Q.</li>
+          <li>Diagramme rectangulaire simplifié du béton (λ = 0,8 ; η = 1 ; α<sub>cc</sub> = 1).</li>
+          <li>Moment réduit limite μ<sub>lu</sub> selon la méthode du cours, avec α<sub>e</sub> = 15 et γ = M<sub>Ed</sub> / M<sub>ser</sub>.</li>
+          <li>Armatures de peau (2 HA8 tenues par une épingle RL ϕ6) dessinées dès que h ≥ 50 cm.</li>
+          <li>Hauteur utile d recalculée à partir du centre de gravité réel des barres (plusieurs lits si nécessaire, en paquets de deux).</li>
+          <li>Espacement entre barres ≥ max(ϕ ; 20 mm ; d<sub>g</sub> + 5 mm), granulat d<sub>g</sub> = 20 mm.</li>
+          <li>Effort tranchant : méthode des bielles d'inclinaison variable, cot θ ≤ 2,5, cadres verticaux ; A<sub>sw</sub> compte tous les brins d'un cours : 2 pour le cadre, 2 par étrier intérieur, 1 par épingle intérieure. Ronds lisses : f<sub>yk</sub> = 235 MPa.</li>
+          <li>Enrobage minimal de durabilité pour la classe structurale S4, Δc<sub>dev</sub> = 10 mm.</li>
+        </ul>
+        <p><strong>Non vérifié :</strong> ouverture des fissures et flèche (ELS), ancrages, arrêt des barres.</p>
+        <p style="color:var(--muted)">Outil pédagogique : il ne remplace pas une note de calcul vérifiée par un ingénieur.</p>
+      </div>
+    </section>
+  </div>
+
+  <footer>
+    <span>🄯 2025–2026 Habib Mhenni · ISET de Nabeul · CC BY-SA</span>
+    <span><a href="https://calculette.mhenni.tn/">calculette.mhenni.tn</a> / poutre</span>
+  </footer>
+</main>
+
+<script>
+(function () {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const NS = "http://www.w3.org/2000/svg";
+  const fr = (x, n = 2) => Number.isFinite(x) ? x.toLocaleString("fr-FR", { minimumFractionDigits: n, maximumFractionDigits: n }) : "—";
+
+  const CMIN_DUR = { XC1: 15, XC2: 25, XC3: 25, XC4: 30, XD1: 35, XD2: 40, XD3: 45 }; // mm, classe S4
+  const STIRRUPS = {
+    RL6: { d: 6, fyk: 235, label: "RL ϕ6" }, RL8: { d: 8, fyk: 235, label: "RL ϕ8" },
+    HA8: { d: 8, fyk: null, label: "HA8" }, HA10: { d: 10, fyk: null, label: "HA10" }
+  };
+  let mode = "charges";
+
+  function read() {
+    const n = (id) => parseFloat(String($(id).value).replace(",", "."));
+    return {
+      bw: n("bw"), h: n("h"), c: n("c"), exposure: $("exposure").value,
+      g: n("g"), q: n("q"), L: n("L"), med: n("med"), mser: n("mser"), ved: n("ved"),
+      fck: parseInt($("concrete").value.slice(1), 10), fyk: n("steel"), gc: n("gc"), gs: n("gs"),
+      phi: n("phi"), stirrup: $("stirrup").value, files: $("files").value, montage: n("montage"), inner: $("inner").value
+    };
+  }
+
+  function validate(I) {
+    const errs = [];
+    const chk = (id, ok, msg) => { $(id).parentElement.classList.toggle("invalid", !ok); if (!ok) errs.push(msg); };
+    chk("bw", I.bw >= 10 && I.bw <= 100, "La largeur doit être comprise entre 10 et 100 cm.");
+    chk("h", I.h >= 15 && I.h <= 150, "La hauteur doit être comprise entre 15 et 150 cm.");
+    chk("c", I.c >= 1 && I.c <= 10, "L'enrobage doit être compris entre 1 et 10 cm.");
+    chk("gc", I.gc >= 1 && I.gc <= 2, "γc doit être compris entre 1 et 2.");
+    chk("gs", I.gs >= 1 && I.gs <= 2, "γs doit être compris entre 1 et 2.");
+    if (mode === "charges") {
+      chk("g", I.g >= 0, "La charge permanente doit être positive ou nulle.");
+      chk("q", I.q >= 0, "La charge d'exploitation doit être positive ou nulle.");
+      chk("L", I.L >= 1 && I.L <= 20, "La portée doit être comprise entre 1 et 20 m.");
+    } else {
+      chk("med", I.med > 0, "Le moment MEd doit être strictement positif.");
+      chk("mser", I.mser > 0 && I.mser <= I.med, "Mser doit être positif et inférieur ou égal à MEd.");
+      chk("ved", I.ved >= 0, "L'effort tranchant doit être positif ou nul.");
+    }
+    return errs;
+  }
+
+  /* ---------- Calcul ---------- */
+  const R_label = (k) => ({ RL6: "RL ϕ6", RL8: "RL ϕ8", HA8: "HA8", HA10: "HA10" })[k] || k;
+  function arc2(P, c, rho, t0, t1) {
+    const n = Math.max(3, Math.ceil(Math.abs(t1 - t0) / (Math.PI / 18)));
+    for (let i = 0; i <= n; i++) { const t = t0 + (t1 - t0) * i / n; P.push([c.u + rho * Math.cos(t), c.v + rho * Math.sin(t)]); }
+  }
+  // Épingle verticale entre une barre du bas A et une barre du haut B : elle longe les barres d'un côté (side = ±1)
+  // et s'ancre par un crochet à 180° autour de chacune, retour droit de 4 ϕ ≥ 5 cm.
+  function epinglePts(A, B, phi, side = 1) {
+    const rho = (b) => b.r + phi / 2, L = B.v - A.v, leg = Math.min(Math.max(4 * phi, 5), 0.35 * L), a0 = side > 0 ? 0 : Math.PI;
+    const P = [];
+    // crochet du bas : on part du retour, on fait le tour de A par-dessous, on remonte le long des barres
+    P.push([A.u - side * rho(A), A.v + leg]);
+    arc2(P, A, rho(A), Math.PI - a0, Math.PI - a0 + side * Math.PI);
+    arc2(P, B, rho(B), a0, a0 + side * Math.PI);
+    const e = P[P.length - 1]; P.push([e[0], e[1] - leg]);
+    return P;
+  }
+  // Étrier en U sur deux fils : il passe sous les barres du bas, monte à l'extérieur des deux fils
+  // et s'ancre en haut par un crochet à 180° autour de chaque barre supérieure, retours vers l'intérieur.
+  function etrierPts(TL, TR, BL, BR, phi) {
+    const rho = (b) => b.r + phi / 2, leg = Math.min(Math.max(4 * phi, 5), 0.35 * (TL.v - BL.v)), P = [];
+    P.push([TL.u + rho(TL), TL.v - leg]);
+    arc2(P, TL, rho(TL), 0, Math.PI);
+    arc2(P, BL, rho(BL), Math.PI, 1.5 * Math.PI);
+    arc2(P, BR, rho(BR), 1.5 * Math.PI, 2 * Math.PI);
+    arc2(P, TR, rho(TR), 0, Math.PI);
+    const e = P[P.length - 1]; P.push([e[0], e[1] - leg]);
+    return P;
+  }
+
+  function compute(I) {
+    const W = []; // [niveau, texte]
+    const N = []; // note de calcul : [section] ou [grandeur, formule, valeur]
+    const sec = (t) => N.push([t]);
+    const row = (a, f, v) => N.push([a, f, v]);
+
+    // 1. Sollicitations
+    let MEd, VEd, Mser, gpp, gt, pu, pser;
+    sec("1 · Sollicitations");
+    if (mode === "charges") {
+      gpp = 25 * (I.bw / 100) * (I.h / 100);
+      gt = I.g + gpp; pu = 1.35 * gt + 1.5 * I.q; pser = gt + I.q;
+      MEd = pu * I.L * I.L / 8; VEd = pu * I.L / 2; Mser = pser * I.L * I.L / 8;
+      row("Poids propre g<sub>pp</sub>", "25 · b<sub>w</sub> · h", fr(gpp) + " kN/m");
+      row("Charge permanente g", "g* + g<sub>pp</sub>", fr(gt) + " kN/m");
+      row("Charge ELU p<sub>u</sub>", "1,35 g + 1,5 q", fr(pu) + " kN/m");
+      row("Charge ELS p<sub>ser</sub>", "g + q", fr(pser) + " kN/m");
+      row("Moment ELU M<sub>Ed</sub>", "p<sub>u</sub> L² / 8", "<b>" + fr(MEd) + "</b> kN·m");
+      row("Moment ELS M<sub>ser</sub>", "p<sub>ser</sub> L² / 8", fr(Mser) + " kN·m");
+      row("Effort tranchant V<sub>Ed</sub>", "p<sub>u</sub> L / 2", "<b>" + fr(VEd) + "</b> kN");
+    } else {
+      MEd = I.med; Mser = I.mser; VEd = I.ved;
+      row("Moment ELU M<sub>Ed</sub>", "saisi", "<b>" + fr(MEd) + "</b> kN·m");
+      row("Moment ELS M<sub>ser</sub>", "saisi", fr(Mser) + " kN·m");
+      row("Effort tranchant V<sub>Ed</sub>", "saisi", "<b>" + fr(VEd) + "</b> kN");
+    }
+    const gamma = MEd / Mser;
+    row("Rapport γ", "M<sub>Ed</sub> / M<sub>ser</sub>", fr(gamma, 3));
+    if (gamma < 1.3 || gamma > 1.5) W.push(["warn", `γ = ${fr(gamma, 2)} sort de l'intervalle habituel 1,35 – 1,50 : vérifiez MEd et Mser.`]);
+
+    // 2. Matériaux
+    sec("2 · Matériaux");
+    const fck = I.fck, fyk = I.fyk;
+    const fcd = fck / I.gc, fyd = fyk / I.gs;
+    const fctm = 0.30 * Math.pow(fck, 2 / 3);
+    const st = STIRRUPS[I.stirrup];
+    const fywk = st.fyk || fyk, fywd = fywk / I.gs;
+    row("Résistance de calcul du béton f<sub>cd</sub>", "α<sub>cc</sub> f<sub>ck</sub> / γ<sub>c</sub>", fr(fcd) + " MPa");
+    row("Résistance moyenne en traction f<sub>ctm</sub>", "0,30 f<sub>ck</sub><sup>2/3</sup>", fr(fctm) + " MPa");
+    row("Limite de calcul de l'acier f<sub>yd</sub>", "f<sub>yk</sub> / γ<sub>s</sub>", fr(fyd) + " MPa");
+    row("Limite des cadres f<sub>ywd</sub>", (st.fyk ? "235" : "f<sub>yk</sub>") + " / γ<sub>s</sub>", fr(fywd) + " MPa");
+
+    // Géométrie des armatures
+    const phiL = I.phi / 10, phiT = st.d / 10;          // cm
+    const Aphi = Math.PI * phiL * phiL / 4;              // cm²
+    const eh = Math.max(phiL, 2.0, 2.5);                 // cm (dg = 20 mm)
+    const b0 = I.bw - 2 * (I.c + phiT);                  // largeur intérieure des cadres
+    let nmax = Math.floor((b0 + eh) / (phiL + eh));
+    if (nmax < 2) { W.push(["bad", "La largeur est trop faible pour loger deux barres avec l'espacement réglementaire : augmentez bw ou réduisez ϕ."]); nmax = 2; }
+
+    function layout(n) {
+      const nf = Math.min(n, nmax), nl = Math.ceil(n / nf);
+      const counts = []; let rest = n;
+      for (let i = 0; i < nl; i++) { const k = Math.min(nf, rest); counts.push(k); rest -= k; }
+      const ys = counts.map((_, i) => I.c + phiT + phiL / 2 + (i % 2) * phiL + Math.floor(i / 2) * (2 * phiL + eh));
+      const yg = counts.reduce((s, k, i) => s + k * ys[i], 0) / n;
+      return { n, nf, nl, counts, ys, yg };
+    }
+
+    const muluOf = () => {
+      const ae = 15;
+      const A = 71.2 * fck + 108, B = -5.2 * fck + 847.4, C = 0.03 * fck - 12.5;
+      const K = (A + B * ae + C * ae * ae) * 1e-4;
+      return (fck / ((4.69 - 1.70 * gamma) * fck + (159.90 - 76.20 * gamma))) * K;
+    };
+    const mulu = muluOf();
+    const dprime = I.c + phiT + phiL / 2; // cm
+
+    function flexion(d) {
+      const bw = I.bw / 100, dm = d / 100, M = MEd / 1000; // m, MN·m
+      const mu = M / (bw * dm * dm * fcd);
+      let muF = mu, MF = M, As2 = 0, s2 = NaN, s1 = NaN, Mlu = NaN;
+      if (mu > mulu) {
+        Mlu = mulu * bw * dm * dm * fcd;
+        const ae = 15, At = 0.5 / ae + 13, Bt = 6517 / ae + 1, dp = (dprime / 100) / dm;
+        s2 = 0.6 * ae * gamma * fck - dp * (At * fck + Bt);
+        s1 = (At * fck + Bt) - 0.6 * ae * gamma * fck;
+        As2 = s2 > 0 ? (M - Mlu) / ((dm - dprime / 100) * s2) * 1e4 : Infinity; // cm²
+        muF = mulu; MF = Mlu;
+      }
+      let z, method, au = NaN;
+      if (muF > 0.225) { au = 1.25 * (1 - Math.sqrt(1 - 2 * muF)); z = dm * (1 - 0.4 * au); method = "exacte"; }
+      else { z = dm * (1 - 0.6 * muF); method = "simplifiée"; }
+      const ratio = (As2 > 0 && Number.isFinite(As2) && s1 > 0) ? s2 / s1 : 0;
+      const As1 = MF / (z * fyd) * 1e4;
+      const Asreq = As1 + As2 * ratio;
+      return { d, mu, muF, z: z * 100, method, au, As1, As2, s1, s2, Mlu: Mlu * 1000, Asreq, ratio };
+    }
+
+    // Itération sur d (centre de gravité réel des barres)
+    const d0 = I.h - I.c - phiT - phiL / 2;
+    let d = d0, F, lay, As, Asmin, n, it = 0;
+    for (; it < 12; it++) {
+      F = flexion(d);
+      Asmin = Math.max(0.26 * fctm / fyk * I.bw * d, 0.0013 * I.bw * d);
+      As = Math.max(F.Asreq, Asmin);
+      n = Math.max(2, Math.ceil(As / Aphi - 1e-9));
+      lay = layout(n);
+      const dn = I.h - lay.yg;
+      if (Math.abs(dn - d) < 0.005) { d = dn; break; }
+      d = dn;
+    }
+    const Asreal = n * Aphi;
+    const Asmax = 0.04 * I.bw * I.h;
+
+    sec("3 · Flexion simple (ELU)");
+    row("Hauteur utile initiale d<sub>0</sub>", "h − c − ϕ<sub>t</sub> − ϕ/2", fr(d0, 1) + " cm");
+    row("Hauteur utile retenue d", "h − y<sub>G</sub> (barres réelles)", "<b>" + fr(d, 1) + "</b> cm");
+    row("Moment réduit μ", "M<sub>Ed</sub> / (b<sub>w</sub> d² f<sub>cd</sub>)", fr(F.mu, 4));
+    row("Moment réduit limite μ<sub>lu</sub>", "méthode du cours (α<sub>e</sub> = 15)", fr(mulu, 4));
+    if (F.mu > mulu) {
+      row("Moment limite M<sub>lu</sub>", "μ<sub>lu</sub> b<sub>w</sub> d² f<sub>cd</sub>", fr(F.Mlu) + " kN·m");
+      row("Contrainte σ<sub>s2,e</sub>", "0,6 α<sub>e</sub> γ f<sub>ck</sub> − δ′ (A f<sub>ck</sub> + B)", fr(F.s2, 1) + " MPa");
+      row("Aciers comprimés A<sub>s2</sub>", "(M<sub>Ed</sub> − M<sub>lu</sub>) / ((d − d′) σ<sub>s2,e</sub>)", Number.isFinite(F.As2) ? "<b>" + fr(F.As2) + "</b> cm²" : "impossible");
+    } else {
+      row("Aciers comprimés", "μ ≤ μ<sub>lu</sub>", "non nécessaires");
+    }
+    if (F.method === "exacte") row("α<sub>u</sub>", "1,25 (1 − √(1 − 2μ))", fr(F.au, 4));
+    row("Bras de levier z", F.method === "exacte" ? "d (1 − 0,4 α<sub>u</sub>)" : "d (1 − 0,6 μ)", fr(F.z, 1) + " cm");
+    row("Section requise A<sub>s,req</sub>", F.As2 > 0 ? "M<sub>lu</sub> / (z f<sub>yd</sub>) + A<sub>s2</sub> σ<sub>s2,e</sub>/σ<sub>s1,e</sub>" : "M<sub>Ed</sub> / (z f<sub>yd</sub>)", fr(F.Asreq) + " cm²");
+
+    sec("4 · Sections minimale et maximale");
+    row("A<sub>s,min</sub>", "max(0,26 f<sub>ctm</sub>/f<sub>yk</sub> ; 0,0013) · b<sub>w</sub> d", fr(Asmin) + " cm²");
+    row("A<sub>s,max</sub>", "0,04 b<sub>w</sub> h", fr(Asmax) + " cm²");
+    row("Section à mettre en place A<sub>s</sub>", "max(A<sub>s,req</sub> ; A<sub>s,min</sub>)", "<b>" + fr(As) + "</b> cm²");
+
+    sec("5 · Disposition des barres");
+    row("Barres retenues", "⌈A<sub>s</sub> / (π ϕ² / 4)⌉", `<b>${n} HA${I.phi}</b> = ${fr(Asreal)} cm²`);
+    row("Espacement minimal e<sub>h</sub>", "max(ϕ ; 20 mm ; d<sub>g</sub> + 5 mm)", fr(eh * 10, 0) + " mm");
+    row("Barres par lit (max.)", "(b<sub>w</sub> − 2(c + ϕ<sub>t</sub>) + e<sub>h</sub>) / (ϕ + e<sub>h</sub>)", String(nmax));
+    row("Files × lits", "en paquets de deux lits", `${lay.nf} files × ${lay.nl} lit${lay.nl > 1 ? "s" : ""}`);
+    let n2 = 0;
+    if (F.As2 > 0 && Number.isFinite(F.As2)) {
+      n2 = Math.max(2, Math.ceil(F.As2 / Aphi - 1e-9));
+      row("Aciers comprimés retenus", "⌈A<sub>s2</sub> / (π ϕ² / 4)⌉", `<b>${n2} HA${I.phi}</b> = ${fr(n2 * Aphi)} cm²`);
+      if (n2 > nmax) W.push(["bad", `${n2} barres comprimées ne tiennent pas sur un lit : la section est trop faible, augmentez h ou bw.`]);
+    } else {
+      row("Aciers de montage", I.files === "same" ? "un par fil vertical" : "forfaitaire", I.files === "same" ? `${Math.max(2, lay.nf)} HA${I.montage}` : `2 HA${I.montage}`);
+    }
+
+    // Position des barres dans la section (cm ; u depuis la face gauche, v depuis la fibre inférieure)
+    const innerU = I.c + phiT + phiL / 2;
+    const fileU = lay.nf === 1 ? [I.bw / 2] : Array.from({ length: lay.nf }, (_, i) => innerU + i * (I.bw - 2 * innerU) / (lay.nf - 1));
+    const bottom = [];
+    lay.counts.forEach((k, i) => {
+      let us;
+      if (k === lay.nf) us = fileU; else { us = []; for (let j = 0; j < Math.floor(k / 2); j++) us.push(fileU[j], fileU[lay.nf - 1 - j]); if (k % 2) us.push(fileU[Math.floor((lay.nf - 1) / 2)]); }
+      us.forEach((u) => bottom.push({ u, v: lay.ys[i], r: phiL / 2, file: fileU.indexOf(u), layer: i }));
+    });
+    const phiTop = n2 ? phiL : I.montage / 10, vTop = I.h - I.c - phiT - phiTop / 2, tU = I.c + phiT + phiTop / 2;
+    let nTop = n2 || 2, aligned = false;
+    if (I.files === "same") {
+      nTop = Math.max(nTop, lay.nf);
+      aligned = nTop === lay.nf;
+      if (!aligned) W.push(["warn", `${nTop} barres comprimées pour ${lay.nf} fils : les fils ne peuvent pas être identiques en haut et en bas.`]);
+    }
+    const topBars = Array.from({ length: nTop }, (_, i) => {
+      let u = nTop === 1 ? I.bw / 2 : tU + i * (I.bw - 2 * tU) / (nTop - 1);
+      if (aligned && i > 0 && i < nTop - 1) u = fileU[i];            // fils intérieurs alignés sur ceux du bas
+      return { u, v: vTop, r: phiTop / 2, file: aligned ? i : -1 };
+    });
+    if (I.files === "same") row("Fils verticaux", "même nombre en haut et en bas", aligned ? `${lay.nf} fils · ${nTop} HA${n2 ? I.phi : I.montage} en haut` : "impossible (voir avertissement)");
+
+    // Armatures transversales intérieures (construction)
+    const inner = [];
+    const interior = Array.from({ length: Math.max(0, lay.nf - 2) }, (_, k) => k + 1);
+    if (I.inner !== "none") {
+      if (!aligned && !(nTop === lay.nf)) W.push(["info", "Épingles et étriers intérieurs : choisissez « même nombre en haut et en bas » pour que chaque fil intérieur ait une barre en haut où s'ancrer."]);
+      else if (!interior.length) W.push(["info", `Avec ${lay.nf} fils, il n'y a pas de fil intérieur : le cadre général suffit.`]);
+      else {
+        const B0 = (k) => bottom.find((b) => b.file === k && b.layer === 0), T0 = (k) => topBars[k];
+        const groups = I.inner === "etrier" ? [] : interior.map((k) => [k]);
+        if (I.inner === "etrier") { for (let i = 0; i + 1 < interior.length; i += 2) groups.push([interior[i], interior[i + 1]]); if (interior.length % 2) groups.push([interior[interior.length - 1]]); }
+        groups.forEach((g, gi) => inner.push(g.length === 2
+          ? { type: "étrier", pts: etrierPts(T0(g[0]), T0(g[1]), B0(g[0]), B0(g[1]), phiT) }
+          : { type: "épingle", pts: epinglePts(B0(g[0]), T0(g[0]), phiT, gi % 2 ? -1 : 1) }));
+        const ne = inner.filter((x) => x.type === "étrier").length, np = inner.length - ne;
+        row("Armatures intérieures", I.inner === "etrier" ? "étriers en U sur deux fils, crochets à 180°" : "une épingle par fil intérieur, crochets à 180°",
+          [ne ? `${ne} étrier${ne > 1 ? "s" : ""}` : "", np ? `${np} épingle${np > 1 ? "s" : ""}` : ""].filter(Boolean).join(" + ") + ` ${R_label(I.stirrup)} par cours`);
+      }
+    }
+
+    // Avertissements flexion
+    if (F.As2 === Infinity) W.push(["bad", "La section est trop faible pour reprendre MEd, même avec des aciers comprimés : augmentez la hauteur h."]);
+    else if (F.As2 > 0) W.push(["warn", `μ > μlu : des aciers comprimés sont nécessaires (${n2} HA${I.phi}). Augmenter h permet de les éviter.`]);
+    if (As > Asmax) W.push(["bad", `As = ${fr(As)} cm² dépasse As,max = ${fr(Asmax)} cm² : augmentez la section de béton.`]);
+    if (lay.nl > 4) W.push(["warn", `${lay.nl} lits de barres : choisissez un diamètre plus gros ou une poutre plus large.`]);
+    if (d < d0 - 0.05) W.push(["info", `Avec ${lay.nl} lits, la hauteur utile passe de ${fr(d0, 1)} à ${fr(d, 1)} cm ; le calcul en tient compte.`]);
+
+    // 6. Effort tranchant
+    sec("6 · Effort tranchant");
+    const dmm = d * 10, bwmm = I.bw * 10;
+    const k = Math.min(1 + Math.sqrt(200 / dmm), 2);
+    const rho1 = Math.min(Asreal / (I.bw * d), 0.02);
+    const vmin = 0.035 * Math.pow(k, 1.5) * Math.sqrt(fck);
+    const vrdc = Math.max(0.18 / I.gc * k * Math.cbrt(100 * rho1 * fck), vmin);
+    const VRdc = vrdc * bwmm * dmm / 1000;
+    const zv = 0.9 * dmm, nu1 = 0.6 * (1 - fck / 250);
+    const VRdmax = (cot) => bwmm * zv * nu1 * fcd / (cot + 1 / cot) / 1000;
+    let cot = 2.5, crush = false;
+    if (VEd > VRdmax(2.5)) {
+      const R = bwmm * zv * nu1 * fcd / (VEd * 1000);
+      if (R < 2) { crush = true; cot = 1; } else cot = Math.min(2.5, (R + Math.sqrt(R * R - 4)) / 2);
+    }
+    const nBr = 2 + inner.reduce((k, f) => k + (f.type === "étrier" ? 2 : 1), 0);   // brins : cadre + étriers (2) + épingles (1)
+    const Asw = nBr * Math.PI * st.d * st.d / 4; // mm²
+    const sCalc = VEd > VRdc ? Asw * fywd * zv * cot / (VEd * 1000) : Infinity;
+    const rhowmin = 0.08 * Math.sqrt(fck) / fywk;
+    const sRho = Asw / (rhowmin * bwmm);
+    const sMax = 0.75 * dmm;
+    const sRaw = Math.min(sCalc, sRho, sMax);
+    const s = Math.floor(sRaw / 10); // cm, arrondi inférieur
+    const gov = sRaw === sCalc ? "calcul" : sRaw === sRho ? "pourcentage minimal" : "espacement maximal 0,75 d";
+    row("Coefficient k", "min(1 + √(200/d) ; 2), d en mm", fr(k, 3));
+    row("Taux d'armature ρ<sub>1</sub>", "min(A<sub>s,réel</sub> / (b<sub>w</sub> d) ; 0,02)", fr(rho1 * 100, 2) + " %");
+    row("V<sub>Rd,c</sub> (sans armatures)", "max(0,18/γ<sub>c</sub> k (100 ρ<sub>1</sub> f<sub>ck</sub>)<sup>1/3</sup> ; v<sub>min</sub>) b<sub>w</sub> d", fr(VRdc, 1) + " kN");
+    row("Inclinaison des bielles", "cot θ ≤ 2,5 tel que V<sub>Ed</sub> ≤ V<sub>Rd,max</sub>", "cot θ = " + fr(cot, 2));
+    row("V<sub>Rd,max</sub> (bielles)", "b<sub>w</sub> z ν<sub>1</sub> f<sub>cd</sub> / (cot θ + tan θ)", fr(VRdmax(cot), 1) + " kN");
+    if (nBr > 2) row("Nombre de brins par cours", "cadre (2) + étriers (2 chacun) + épingles (1 chacune)", String(nBr));
+    row("Section d'un cours A<sub>sw</sub>", `${nBr} · π ϕ<sub>t</sub>² / 4`, fr(Asw / 100, 2) + " cm²");
+    row("Espacement de calcul", VEd > VRdc ? "A<sub>sw</sub> f<sub>ywd</sub> z cot θ / V<sub>Ed</sub>" : "V<sub>Ed</sub> ≤ V<sub>Rd,c</sub>", VEd > VRdc ? fr(sCalc / 10, 1) + " cm" : "non déterminant");
+    row("Espacement (ρ<sub>w,min</sub>)", "A<sub>sw</sub> / (0,08 √f<sub>ck</sub> / f<sub>ywk</sub> · b<sub>w</sub>)", fr(sRho / 10, 1) + " cm");
+    row("Espacement maximal", "0,75 d", fr(sMax / 10, 1) + " cm");
+    row("Espacement retenu s", "min des trois, arrondi au cm inférieur", `<b>${s} cm</b> (${gov})`);
+    if (crush) W.push(["bad", `VEd = ${fr(VEd, 1)} kN dépasse la résistance des bielles même à 45° : augmentez bw ou la classe de béton.`]);
+    if (s < 5 && !crush) W.push(["bad", `Espacement des cadres de ${s} cm, irréalisable : augmentez le diamètre des cadres ou la section.`]);
+    else if (s < 7 && !crush) W.push(["warn", `Espacement des cadres de ${s} cm, trop serré : passez à des cadres de plus gros diamètre.`]);
+    if (VEd <= VRdc) W.push(["info", `VEd ≤ VRd,c : les cadres sont fixés par les dispositions minimales.`]);
+
+    // 7. Enrobage
+    sec("7 · Enrobage");
+    const cdur = CMIN_DUR[I.exposure];
+    const cmin = Math.max(st.d, cdur, 10), cnom = cmin + 10;
+    row("c<sub>min,dur</sub> (" + I.exposure + ", S4)", "tableau 4.4N", cdur + " mm");
+    row("c<sub>min</sub>", "max(ϕ<sub>t</sub> ; c<sub>min,dur</sub> ; 10 mm)", cmin + " mm");
+    row("Enrobage nominal c<sub>nom</sub>", "c<sub>min</sub> + Δc<sub>dev</sub>", cnom + " mm");
+    row("Enrobage saisi c", "", fr(I.c * 10, 0) + " mm");
+    if (I.c * 10 < cnom - 1e-9) W.push(["warn", `Enrobage insuffisant pour la classe ${I.exposure} : prévoir au moins ${fr(cnom / 10, 1)} cm.`]);
+
+    return { MEd, VEd, Mser, pu, gt, gpp, n, n2, Asreal, As, F, lay, d, s, st, phiL, phiT, eh, b0, W, N, mode, I, crush, nmax, bottom, topBars, phiTop, nTop, aligned, inner, nBr };
+  }
+
+  /* ---------- Rendu ---------- */
+  function el(tag, attrs, parent) {
+    const e = document.createElementNS(NS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+  function text(parent, x, y, t, anchor = "middle", cls = "svg-fill-ink", extra = {}) {
+    const e = el("text", Object.assign({ x, y, "text-anchor": anchor, class: cls }, extra), parent);
+    e.textContent = t; return e;
+  }
+  function dimH(svg, x1, x2, y, label, ext) {
+    el("line", { x1, y1: y, x2, y2: y, class: "svg-ink", "stroke-width": 1 }, svg);
+    [x1, x2].forEach((x) => el("line", { x1: x, y1: y - 5, x2: x, y2: y + 5, class: "svg-ink", "stroke-width": 1 }, svg));
+    if (ext) [x1, x2].forEach((x) => el("line", { x1: x, y1: y, x2: x, y2: ext, class: "svg-line", "stroke-width": 1, "stroke-dasharray": "2 3" }, svg));
+    text(svg, (x1 + x2) / 2, y - 7, label);
+  }
+  function dimV(svg, x, y1, y2, label, side) {
+    el("line", { x1: x, y1, x2: x, y2, class: "svg-ink", "stroke-width": 1 }, svg);
+    [y1, y2].forEach((y) => el("line", { x1: x - 5, y1: y, x2: x + 5, y2: y, class: "svg-ink", "stroke-width": 1 }, svg));
+    const tx = side === "left" ? x - 8 : x + 8;
+    text(svg, tx, (y1 + y2) / 2 + 4, label, side === "left" ? "end" : "start");
+  }
+
+  function drawSection(R) {
+    const svg = $("section"); svg.innerHTML = "";
+    const { I, lay, phiL, phiT } = R;
+    const W = 420, H = 400, padL = 80, padR = 80, padT = 50, padB = 40;
+    const sc = Math.min((W - padL - padR) / I.bw, (H - padT - padB) / I.h);
+    const bw = I.bw * sc, h = I.h * sc;
+    const x0 = padL + (W - padL - padR - bw) / 2, y0 = padT + (H - padT - padB - h) / 2;
+    el("rect", { x: x0, y: y0, width: bw, height: h, class: "svg-concrete", "stroke-width": 2 }, svg);
+
+    // Cadre (axe du cadre)
+    const t = Math.max(phiT * sc, 1.5), off = I.c * sc + t / 2, r = Math.max(2.5 * phiT * sc, 3);
+    const ax = x0 + off, ay = y0 + off, aw = bw - 2 * off, ah = h - 2 * off;
+    el("path", { d: `M${ax + r},${ay} H${ax + aw - r} Q${ax + aw},${ay} ${ax + aw},${ay + r} V${ay + ah - r} Q${ax + aw},${ay + ah} ${ax + aw - r},${ay + ah} H${ax + r} Q${ax},${ay + ah} ${ax},${ay + ah - r} V${ay + r} Q${ax},${ay} ${ax + r},${ay} Z`, class: "svg-stirrup", "stroke-width": t }, svg);
+    const hook = Math.min(6 * phiT * sc + 4, aw * 0.18);
+    el("path", { d: `M${ax + aw},${ay + r} l${-hook * 0.707},${hook * 0.707} M${ax + aw - r},${ay} l${-hook * 0.707},${hook * 0.707}`, class: "svg-stirrup", "stroke-width": t, "stroke-linecap": "round" }, svg);
+
+    const X = (u) => x0 + u * sc, Y = (v) => y0 + h - v * sc;
+    // Épingles et étriers intérieurs (sous les barres pour que les barres restent lisibles)
+    R.inner.forEach((f) => el("path", { d: "M" + f.pts.map(([u, v]) => X(u).toFixed(1) + "," + Y(v).toFixed(1)).join(" L"), class: "svg-stirrup", "stroke-width": t, fill: "none", "stroke-linejoin": "round", "stroke-linecap": "round" }, svg));
+    // Barres tendues et aciers supérieurs
+    R.bottom.forEach((b) => el("circle", { cx: X(b.u), cy: Y(b.v), r: Math.max(b.r * sc, 2.5), class: "svg-steel" }, svg));
+    R.topBars.forEach((b) => el("circle", { cx: X(b.u), cy: Y(b.v), r: Math.max(b.r * sc, 2.5), class: "svg-rebar" }, svg));
+
+    // Armatures de peau si h ≥ 50 cm
+    if (I.h >= 50) {
+      const ym = y0 + h / 2, rp = Math.max(0.4 * sc, 2);
+      const xl = x0 + (I.c + phiT + 0.4) * sc, xr = x0 + bw - (I.c + phiT + 0.4) * sc;
+      el("circle", { cx: xl, cy: ym, r: rp, class: "svg-rebar" }, svg);
+      el("circle", { cx: xr, cy: ym, r: rp, class: "svg-rebar" }, svg);
+      // Épingle RL ϕ6 : barre horizontale au-dessus, crochets à 180° autour des barres, retours vers l'intérieur
+      const te = Math.max(0.6 * sc, 1.2), R = rp + te / 2;
+      const hookL = Math.min(6 * sc, (xr - xl) * 0.28); // retour de 10 ϕ = 6 cm
+      const yt = ym - R, yb = ym + R;
+      el("path", { d: `M${xl + hookL},${yb} L${xl},${yb} A${R},${R} 0 0 1 ${xl},${yt} L${xr},${yt} A${R},${R} 0 0 1 ${xr},${yb} L${xr - hookL},${yb}`,
+        class: "svg-stirrup", "stroke-width": te, "stroke-linecap": "round", "stroke-linejoin": "round" }, svg);
+      const lab = text(svg, (xl + xr) / 2, yt - 7, "2 HA8 + épingle RL ϕ6", "middle", "svg-muted", { "font-size": 9 });
+      if (lab.getComputedTextLength && lab.getComputedTextLength() > (xr - xl) - 8) lab.textContent = "2 HA8 + épingle";
+    }
+
+    // Cotes
+    dimH(svg, x0, x0 + bw, y0 - 18, fr(I.bw, 0) + " cm");
+    dimV(svg, x0 + bw + 22, y0, y0 + h, "h = " + fr(I.h, 0), "right");
+    const yd = y0 + h - lay.yg * sc;
+    el("line", { x1: x0 - 22, y1: yd, x2: x0 + bw, y2: yd, class: "svg-accent", "stroke-width": 1, "stroke-dasharray": "4 3" }, svg);
+    dimV(svg, x0 - 22, y0, yd, "d = " + fr(R.d, 1), "left");
+    text(svg, x0 + bw / 2, y0 + h + 26, `${R.n} HA${I.phi} · cadres ${R.st.label} e = ${R.s} cm`, "middle", "svg-muted");
+  }
+
+  function drawSchema(R) {
+    const svg = $("schema"); svg.innerHTML = "";
+    const panel = $("schema-panel");
+    if (R.mode !== "charges") { panel.hidden = true; return; }
+    panel.hidden = false;
+    const { I, pu, VEd, MEd } = R;
+    const x1 = 70, x2 = 530, L = x2 - x1;
+    // Poutre + charges
+    const yb = 110;
+    el("rect", { x: x1, y: 60, width: L, height: 18, class: "svg-area-v" }, svg);
+    for (let i = 0; i <= 12; i++) {
+      const x = x1 + i * L / 12;
+      el("line", { x1: x, y1: 60, x2: x, y2: yb - 8, class: "svg-accent", "stroke-width": 1.2 }, svg);
+      el("path", { d: `M${x - 4},${yb - 14} L${x},${yb - 6} L${x + 4},${yb - 14}`, class: "svg-accent", fill: "none", "stroke-width": 1.2 }, svg);
+    }
+    text(svg, (x1 + x2) / 2, 50, `pu = ${fr(pu)} kN/m`, "middle", "svg-fill-accent");
+    el("line", { x1, y1: yb, x2, y2: yb, class: "svg-ink", "stroke-width": 4 }, svg);
+    el("path", { d: `M${x1},${yb + 2} l-11,18 h22 z`, class: "svg-ink svg-fill-ink" }, svg);
+    el("path", { d: `M${x2},${yb + 2} l-11,15 h22 z`, class: "svg-ink svg-fill-ink" }, svg);
+    el("line", { x1: x2 - 14, y1: yb + 22, x2: x2 + 14, y2: yb + 22, class: "svg-ink", "stroke-width": 1.5 }, svg);
+    dimH(svg, x1, x2, yb + 48, `L = ${fr(I.L, 2)} m`);
+    text(svg, x1, yb + 72, `RA = ${fr(VEd, 1)} kN`, "start", "svg-muted");
+    text(svg, x2, yb + 72, `RB = ${fr(VEd, 1)} kN`, "end", "svg-muted");
+
+    // Effort tranchant
+    const yv = 250, hv = 45;
+    el("line", { x1, y1: yv, x2, y2: yv, class: "svg-ink", "stroke-width": 1 }, svg);
+    el("path", { d: `M${x1},${yv} L${x1},${yv - hv} L${x2},${yv + hv} L${x2},${yv} Z`, class: "svg-area-v", "stroke-width": 1.5 }, svg);
+    text(svg, x1 + 6, yv - hv - 6, `+${fr(VEd, 1)} kN`, "start", "svg-fill-accent");
+    text(svg, x2 - 6, yv + hv + 16, `−${fr(VEd, 1)} kN`, "end", "svg-fill-accent");
+    text(svg, 14, yv + 4, "V", "start", "svg-fill-ink", { "font-weight": 600 });
+
+    // Moment fléchissant (positif vers le bas)
+    const ym = 340, hm = 70;
+    el("line", { x1, y1: ym, x2, y2: ym, class: "svg-ink", "stroke-width": 1 }, svg);
+    let d = `M${x1},${ym}`;
+    for (let i = 0; i <= 40; i++) { const t = i / 40; d += ` L${x1 + t * L},${ym + 4 * hm * t * (1 - t)}`; }
+    el("path", { d: d + " Z", class: "svg-area-m", "stroke-width": 1.5 }, svg);
+    el("line", { x1: (x1 + x2) / 2, y1: ym, x2: (x1 + x2) / 2, y2: ym + hm, class: "svg-line", "stroke-width": 1, "stroke-dasharray": "3 3" }, svg);
+    text(svg, (x1 + x2) / 2, ym + hm + 18, `MEd = ${fr(MEd)} kN·m (à mi-portée)`, "middle", "svg-fill-ink");
+    text(svg, 14, ym + 4, "M", "start", "svg-fill-ink", { "font-weight": 600 });
+  }
+
+  function render() {
+    const I = read();
+    const errs = validate(I);
+    const verdict = $("verdict"), answer = $("answer"), warnings = $("warnings"), tbody = $("note").tBodies[0];
+    if (errs.length) {
+      verdict.innerHTML = `<span class="chip bad">Données</span><span>Corrigez les champs signalés.</span>`;
+      answer.innerHTML = ""; $("section").innerHTML = ""; tbody.innerHTML = "";
+      warnings.innerHTML = errs.map((e) => `<li class="bad">${e}</li>`).join("");
+      return;
+    }
+    const R = compute(I);
+    const bad = R.W.filter((w) => w[0] === "bad").length, warn = R.W.filter((w) => w[0] === "warn").length;
+    verdict.innerHTML = bad ? `<span class="chip bad">À revoir</span><span>La section ne convient pas : voir ci-dessous.</span>`
+      : warn ? `<span class="chip warn">À vérifier</span><span>${warn} point${warn > 1 ? "s" : ""} d'attention.</span>`
+      : `<span class="chip ok">Vérifié</span><span>Flexion et effort tranchant vérifiés à l'ELU.</span>`;
+    const top = `${R.nTop} HA${R.n2 ? I.phi : I.montage}`;
+    answer.innerHTML =
+      `<div><span class="k">Aciers tendus</span><span class="v num">${R.n} HA${I.phi}</span><span class="s num">${fr(R.Asreal)} cm² ≥ ${fr(R.As)} cm²</span></div>` +
+      `<div><span class="k">${R.n2 ? "Aciers comprimés" : "Aciers de montage"}</span><span class="v num">${top}</span><span class="s">${R.n2 ? "μ > μlu" : R.aligned ? "un par fil vertical" : "forfaitaires"}</span></div>` +
+      `<div><span class="k">Cadres</span><span class="v num">${R.crush ? "—" : R.s + " cm"}</span><span class="s">${R.st.label} · ${R.nBr} brins${R.inner.length ? " (cadre + intérieurs)" : ""}</span></div>`;
+    const infos = R.W.filter((w) => w[0] === "info");
+    const list = R.W.filter((w) => w[0] !== "info").concat(infos);
+    warnings.innerHTML = list.length
+      ? list.map(([lvl, t]) => `<li class="${lvl === "bad" ? "bad" : lvl === "info" ? "okline" : ""}">${t}</li>`).join("")
+      : `<li class="okline">Enrobage, espacements et pourcentages d'acier conformes.</li>`;
+    tbody.innerHTML = R.N.map((r) => r.length === 1
+      ? `<tr class="sec"><td colspan="3">${r[0]}</td></tr>`
+      : `<tr><td>${r[0]}</td><td class="f">${r[1]}</td><td class="v">${r[2]}</td></tr>`).join("");
+    drawSection(R);
+    drawSchema(R);
+    window.__calc = R; window.dispatchEvent(new CustomEvent("calc-maj", { detail: R }));
+  }
+
+  function setMode(m) {
+    mode = m;
+    $("mode-charges").setAttribute("aria-pressed", m === "charges");
+    $("mode-moments").setAttribute("aria-pressed", m === "moments");
+    document.querySelectorAll("[data-mode]").forEach((e) => { e.hidden = e.dataset.mode !== m; });
+    render();
+  }
+
+  $("form").addEventListener("input", render);
+  $("form").addEventListener("change", render);
+  $("mode-charges").addEventListener("click", () => setMode("charges"));
+  $("mode-moments").addEventListener("click", () => setMode("moments"));
+  // Impression : disponible seulement quand la page est ouverte directement (pas dans un cadre)
+  try { if (window.self === window.top) { $("print").hidden = false; $("print").addEventListener("click", () => window.print()); } } catch (e) {}
+  render();
+})();
+</script>
+
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { CSS2DRenderer, CSS2DObject } from "three/addons/renderers/CSS2DRenderer.js";
+
+const $ = (id) => document.getElementById(id);
+const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const stage = $("stage3d");
+let renderer;
+try { renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true }); }
+catch (e) { stage.innerHTML = '<p class="nogl">WebGL n\'est pas disponible sur cet appareil : la vue 3D ne peut pas s\'afficher.</p>'; }
+
+if (renderer) {
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  stage.prepend(renderer.domElement);
+  const labels = new CSS2DRenderer(); labels.domElement.className = "labels"; stage.appendChild(labels.domElement);
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(35, 16 / 9, 0.01, 100);
+  const controls = new OrbitControls(camera, renderer.domElement); controls.enableDamping = true;
+  scene.add(new THREE.AmbientLight(0xffffff, 1.5));
+  const dl = new THREE.DirectionalLight(0xffffff, 1.6); dl.position.set(3, 5, 4); scene.add(dl);
+  const M = {
+    beton: new THREE.MeshStandardMaterial({ transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide, roughness: 0.9 }),
+    edge: new THREE.LineBasicMaterial({ transparent: true, opacity: 0.7 }),
+    long: new THREE.MeshStandardMaterial({ roughness: 0.5, metalness: 0.3 }),
+    top: new THREE.MeshStandardMaterial({ roughness: 0.5, metalness: 0.3 }),
+    trans: new THREE.MeshStandardMaterial({ roughness: 0.5, metalness: 0.3 })
+  };
+  const G = { beton: new THREE.Group(), long: new THREE.Group(), trans: new THREE.Group(), lbl: new THREE.Group() };
+  Object.values(G).forEach((g) => scene.add(g));
+  function theme() {
+    M.beton.color.set(css("--concrete")); M.edge.color.set(css("--ink"));
+    M.long.color.set(css("--steel")); M.top.color.set(css("--rebar")); M.trans.color.set(css("--rebar"));
+  }
+  function tube(points, r, mat, group) {
+    const path = new THREE.CurvePath();
+    for (let i = 0; i < points.length - 1; i++) if (points[i].distanceTo(points[i + 1]) > 1e-6) path.add(new THREE.LineCurve3(points[i], points[i + 1]));
+    const mesh = new THREE.Mesh(new THREE.TubeGeometry(path, Math.max(8, points.length * 2), r, 8, false), mat); group.add(mesh);
+    // fonds pleins aux deux extrémités
+    [[points[0], points[1]], [points[points.length - 1], points[points.length - 2]]].forEach(([e, n]) => {
+      const disc = new THREE.Mesh(new THREE.CircleGeometry(r, 12), mat);
+      disc.position.copy(e); disc.lookAt(e.clone().multiplyScalar(2).sub(n)); group.add(disc);
+    });
+  }
+  // Barre HA pleine : cylindre fermé aux deux bouts, avec deux nervures longitudinales
+  // et des verrous inclinés (inclinaison opposée sur chaque demi-circonférence), comme une barre à haute adhérence.
+  function ribbed(P1, P2, r, mat, group) {
+    const d = P2.clone().sub(P1), len = d.length(), pitch = Math.max(1.4 * r, 0.006);   // pas des verrous ≈ 0,7 ϕ
+    const segs = Math.min(1600, Math.ceil(len / pitch * 6)), g = new THREE.CylinderGeometry(r, r, len, 24, segs, false);
+    const p = g.attributes.position, h = 0.11 * r;   // hauteur des verrous, légèrement accentuée pour la lecture
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), y = p.getY(i), z = p.getZ(i), rr = Math.hypot(x, z);
+      if (rr < r * 0.999 || Math.abs(Math.abs(y) - len / 2) < 1e-9) continue;   // fonds plats laissés tels quels
+      const th = Math.atan2(z, x), half = Math.sin(th) >= 0 ? 1 : -1;
+      const s = ((y / pitch + half * th / (2 * Math.PI) * 1.2) % 1 + 1) % 1;       // verrous inclinés
+      let bump = s < 0.3 ? Math.sin(Math.PI * s / 0.3) * h : 0;
+      const dl = Math.min(Math.abs(Math.sin(th)), 1);                                  // nervures longitudinales à 0° et 180°
+      if (dl < 0.12) bump = Math.max(bump, h * 0.9 * (1 - dl / 0.12));
+      const k = (rr + bump) / rr; p.setX(i, x * k); p.setZ(i, z * k);
+    }
+    g.computeVertexNormals();
+    const m = new THREE.Mesh(g, mat);
+    m.position.copy(P1).addScaledVector(d, 0.5);
+    m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
+    group.add(m);
+  }
+  function label(txt, pos, cls = "") { const e = document.createElement("div"); e.className = "lbl3 " + cls; e.innerHTML = txt; const o = new CSS2DObject(e); o.position.copy(pos); G.lbl.add(o); }
+  function clear(g) { while (g.children.length) { const o = g.children.pop(); if (o.geometry) o.geometry.dispose(); if (o.element) o.element.remove(); } }
+
+  // ---------- Armatures transversales : dessin soigné ----------
+  // Le cadre s'enroule autour des barres longitudinales (rayon de l'axe = rayon de la barre + rayon du cadre),
+  // il se ferme dans l'angle supérieur gauche par deux crochets à 135° dont les retours (10 ϕ ≥ 70 mm) entrent dans le noyau.
+  // Le cadre monte d'un diamètre sur son tour, pour que les deux retours ne se superposent pas.
+  const DEG = Math.PI / 180, K = Math.SQRT1_2;
+  const legOf = (phi, room) => Math.min(Math.max(10 * phi, 0.07), room);
+  function arcPts(P, c, rho, t0, t1) {
+    const n = Math.max(3, Math.ceil(Math.abs(t1 - t0) / (Math.PI / 18)));
+    for (let i = 0; i <= n; i++) { const t = t0 + (t1 - t0) * i / n; P.push([c.u + rho * Math.cos(t), c.v + rho * Math.sin(t)]); }
+  }
+  function toTube(P2, phi, map, mat, group) {
+    const L = P2.length, pts = P2.map(([u, v], i) => map(u, v, phi * i / (L - 1)));
+    tube(pts, phi / 2, mat, group);
+  }
+  // corners : [haut gauche, haut droit, bas droit, bas gauche], chacun {u, v, r} = centre et rayon de la barre d'angle
+  function cadreRect(corners, phi, map, mat, group) {
+    const [TL, TR, BR, BL] = corners, rho = (c) => c.r + phi / 2;
+    const w = TR.u - TL.u, h = TL.v - BL.v, leg = legOf(phi, 0.45 * Math.min(w, h));
+    const P = [], p225 = [TL.u + rho(TL) * Math.cos(225 * DEG), TL.v + rho(TL) * Math.sin(225 * DEG)];
+    P.push([p225[0] + K * leg, p225[1] - K * leg]);           // retour du premier crochet, dans le noyau
+    arcPts(P, TL, rho(TL), 225 * DEG, 90 * DEG);               // crochet à 135° autour de la barre d'angle
+    arcPts(P, TR, rho(TR), 90 * DEG, 0);
+    arcPts(P, BR, rho(BR), 0, -90 * DEG);
+    arcPts(P, BL, rho(BL), -90 * DEG, -180 * DEG);
+    arcPts(P, TL, rho(TL), 180 * DEG, 45 * DEG);               // second crochet à 135°
+    const e = P[P.length - 1]; P.push([e[0] + K * leg, e[1] - K * leg]);
+    toTube(P, phi, map, mat, group);
+  }
+  // Cerce : cercle autour des barres (rb = rayon du cercle des axes des barres, rL = rayon d'une barre), crochets à 135° vers l'intérieur
+  function cerce(rb, rL, phi, map, mat, group) {
+    const R0 = rb + rL + phi / 2, leg = legOf(phi, 0.8 * R0), P = [];
+    const t0 = 90 * DEG, t1 = t0 - 2 * Math.PI - 25 * DEG;   // un tour complet + recouvrement
+    const at = (t) => [R0 * Math.cos(t), R0 * Math.sin(t)];
+    const T = (t) => [Math.sin(t), -Math.cos(t)], Rh = (t) => [Math.cos(t), Math.sin(t)];   // tangente (sens horaire) et radiale
+    const s0 = at(t0), T0 = T(t0), R0h = Rh(t0);
+    P.push([s0[0] + (K * T0[0] - K * R0h[0]) * leg, s0[1] + (K * T0[1] - K * R0h[1]) * leg]);
+    arcPts(P, { u: 0, v: 0 }, R0, t0, t1);
+    const e = at(t1), T1 = T(t1), R1h = Rh(t1);
+    P.push([e[0] + (-K * T1[0] - K * R1h[0]) * leg, e[1] + (-K * T1[1] - K * R1h[1]) * leg]);
+    toTube(P, phi, map, mat, group);
+  }
+  // Épingle (étrier) entre deux barres A et B {u, v, r} : elle longe les barres et s'ancre par un crochet à 180° autour de chacune
+  function epingle(A, B, phi, map, mat, group, side = 1) {
+    const du = B.u - A.u, dv = B.v - A.v, L = Math.hypot(du, dv), d = [du / L, dv / L], n = [-d[1] * side, d[0] * side];
+    const leg = Math.min(Math.max(4 * phi, 0.05), 0.4 * L);   // retour droit de 4 ϕ ≥ 50 mm après un crochet à 180°
+    const hookAt = (C, dir) => {          // arrive sur C en suivant dir, s'enroule de 180°, puis retour droit
+      const rho = C.r + phi / 2, a0 = Math.atan2(n[1], n[0]);
+      const sg = (-Math.sin(a0) * dir[0] + Math.cos(a0) * dir[1]) > 0 ? 1 : -1, a1 = a0 + sg * 180 * DEG;
+      const P = []; arcPts(P, C, rho, a0, a1);
+      const t = [-Math.sin(a1) * sg, Math.cos(a1) * sg], e = P[P.length - 1];
+      P.push([e[0] + t[0] * leg, e[1] + t[1] * leg]);
+      return P;
+    };
+    const P = hookAt(A, [-d[0], -d[1]]).reverse().concat(hookAt(B, d));
+    toTube(P, phi, map, mat, group);
+  }
+
+  let first = true, span = 1.5, axis = "x";
+  function build(R) {
+    // Poutre : axe suivant x (longueur 1 m), largeur suivant z, hauteur suivant y. Unités du calcul : cm.
+    const I = R.I, bw = I.bw / 100, h = I.h / 100, c = I.c / 100, pL = R.phiL / 100, pT = R.phiT / 100, L = 1;
+    axis = "x"; span = Math.max(L, h) * 0.9;
+    const box = new THREE.BoxGeometry(L, h, bw), m = new THREE.Mesh(box, M.beton); m.position.set(L / 2, h / 2, 0); m.renderOrder = 2; G.beton.add(m);
+    const e = new THREE.LineSegments(new THREE.EdgesGeometry(box), M.edge); e.position.copy(m.position); G.beton.add(e);
+    const at = (u, v, x) => V(x, v, u);
+    // Barres : mêmes positions que la coupe (cm → m, u centré)
+    const lay = R.lay, U = (u) => u / 100 - bw / 2;
+    R.bottom.forEach((b) => ribbed(at(U(b.u), b.v / 100, 0), at(U(b.u), b.v / 100, L), b.r / 100, M.long, G.long));
+    R.topBars.forEach((b) => ribbed(at(U(b.u), b.v / 100, 0), at(U(b.u), b.v / 100, L), b.r / 100, M.top, G.long));
+    const pTop = R.phiTop / 100, nTop = R.nTop, vt = R.topBars[0].v / 100;
+    // Armatures de peau
+    if (I.h >= 50) [-1, 1].forEach((sg) => ribbed(at(sg * (bw / 2 - c - pT - 0.004), h / 2, 0), at(sg * (bw / 2 - c - pT - 0.004), h / 2, L), 0.004, M.top, G.long));
+    // Cadres à l'espacement calculé, crochets à 135°
+    // Barres d'angle autour desquelles le cadre s'enroule (lit inférieur et aciers supérieurs)
+    const uB = bw / 2 - c - pT - pL / 2, vB = c + pT + pL / 2, uT = bw / 2 - c - pT - pTop / 2;
+    const corners = [{ u: -uT, v: vt, r: pTop / 2 }, { u: uT, v: vt, r: pTop / 2 }, { u: uB, v: vB, r: pL / 2 }, { u: -uB, v: vB, r: pL / 2 }];
+    const s = R.s / 100, up = bw / 2 - c - pT - 0.004;
+    for (let x = Math.min(0.05, s / 2); x < L - 1e-6; x += s) {
+      cadreRect(corners, pT, (u, v, a) => at(u, v, x + a), M.trans, G.trans);
+      R.inner.forEach((f, i) => toTube(f.pts.map(([u, v]) => [U(u), v / 100]), pT, (u, v, a) => at(u, v, x + 0.02 + 0.004 * (i % 2) + a), M.trans, G.trans));
+      if (I.h >= 50) epingle({ u: -up, v: h / 2, r: 0.004 }, { u: up, v: h / 2, r: 0.004 }, 0.006, (u, v, a) => at(u, v, x + 0.015 + a), M.trans, G.trans);
+    }
+    controls.target.set(L / 2, h / 2, 0);
+    label(`${R.n} HA${I.phi}`, at(bw / 2 + 0.03, lay.ys[0] / 100, L));
+    label(R.n2 ? `${nTop} HA${I.phi}` : `${nTop} HA${I.montage} (montage)`, at(bw / 2 + 0.03, vt, L), "r");
+    if (R.inner.length) label(`${R.inner.length} ${R.inner[0].type === "étrier" ? "étrier(s)" : "épingle(s)"} intérieur(s) · crochets 180°`, at(0, -0.06, L * 0.85), "r");
+    label(`cadres ${R.st.label} · e = ${R.s} cm · crochets 135°`, at(0, h + 0.06, L * 0.5), "r");
+    label("1 m", at(-bw / 2, -0.06, L / 2));
+  }
+
+  function view(k) {
+    const t = controls.target, d = span * 2.2;
+    camera.fov = k === "sec" ? 10 : 35; camera.updateProjectionMatrix();   // vue de section quasi orthogonale
+    if (k === "sec") camera.position.copy(t).add(axis === "x" ? V(d * 4, 0.02, 0.001) : V(0.001, d * 4, 0.02));
+    else if (k === "side") camera.position.copy(t).add(axis === "x" ? V(0.001, 0.05, d) : V(d, 0.02, 0.001));
+    else camera.position.copy(t).add(axis === "x" ? V(d * 0.75, d * 0.45, d * 0.9) : V(d * 0.8, d * 0.5, d * 0.8));
+    controls.update();
+  }
+  function vis() {
+    G.beton.visible = $("v-beton").checked; G.long.visible = $("v-long").checked; G.trans.visible = $("v-trans").checked;
+    stage.classList.toggle("nolabels", !$("v-lbl").checked);
+  }
+  ["v-beton", "v-long", "v-trans", "v-lbl"].forEach((id) => $(id).addEventListener("change", vis));
+  $("v-iso").addEventListener("click", () => view("iso"));
+  $("v-sec").addEventListener("click", () => view("sec"));
+  $("v-side").addEventListener("click", () => view("side"));
+  const resize = () => { const w = stage.clientWidth, hh = stage.clientHeight; renderer.setSize(w, hh, false); labels.setSize(w, hh); camera.aspect = w / hh; camera.updateProjectionMatrix(); };
+  new ResizeObserver(resize).observe(stage); resize();
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", theme);
+  theme();
+  const go = (R) => { Object.values(G).forEach(clear); build(R); if (first) { view("iso"); first = false; } vis(); };
+  window.addEventListener("calc-maj", (e) => go(e.detail));
+  if (window.__calc) go(window.__calc);
+  const loop = () => { controls.update(); renderer.render(scene, camera); labels.render(scene, camera); requestAnimationFrame(loop); };
+  loop();
+}
+</script>
+</body>
+</html>

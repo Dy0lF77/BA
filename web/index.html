@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="favicon.png" type="image/png">
+<title>Calculettes béton armé</title>
+<meta name="description" content="Calculettes de béton armé selon l'Eurocode 2 : poutre, poteau, semelle isolée, armatures transversales et poutre continue, avec vue 3D du ferraillage. Outils pédagogiques de Habib Mhenni, ISET de Nabeul.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Lato:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout : feuille de plan — cartouche en tête, puis une planche de quatre éléments de structure, chacun avec son schéma */
+:root{
+  --paper:#F2F4F3; --sheet:#FBFCFB; --ink:#16202B; --muted:#56616C;
+  --line:#CBD3D9; --grid:rgba(31,79,160,.07); --accent:#1F4FA0; --accent-ink:#FFFFFF; --rebar:#B5552C;
+  --concrete:#DDE2E5; --ok:#2E7D4F; --ok-bg:#E5F2EA;
+  --f-display:"Barlow Condensed","Arial Narrow",Arial,sans-serif;
+  --f-body:"Lato",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --paper:#0D1622; --sheet:#121D2B; --ink:#E4EAF0; --muted:#97A5B4;
+  --line:#2A3A4E; --grid:rgba(120,165,235,.07); --accent:#7FA8EE; --accent-ink:#0D1622; --rebar:#E08A5F;
+  --concrete:#2B3A4C; --ok:#6CC992; --ok-bg:#16301F; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --paper:#0D1622; --sheet:#121D2B; --ink:#E4EAF0; --muted:#97A5B4;
+  --line:#2A3A4E; --grid:rgba(120,165,235,.07); --accent:#7FA8EE; --accent-ink:#0D1622; --rebar:#E08A5F;
+  --concrete:#2B3A4C; --ok:#6CC992; --ok-bg:#16301F; color-scheme:dark}
+
+*{box-sizing:border-box}
+body{
+  background-color:var(--paper);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:24px 24px;
+  color:var(--ink); font-family:var(--f-body); font-size:16.5px; line-height:1.6;
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));
+  padding-block:clamp(24px,5vw,56px);
+}
+a{color:var(--accent); text-underline-offset:3px}
+:focus-visible{outline:2px solid var(--accent); outline-offset:3px}
+.wrap{max-width:1040px; margin:0 auto; display:flex; flex-direction:column; gap:clamp(32px,5vw,56px)}
+
+.sheet{background:var(--sheet); border:1.5px solid var(--ink); position:relative}
+.sheet::before{content:""; position:absolute; inset:6px; border:1px solid var(--line); pointer-events:none}
+.head{padding:clamp(22px,4.5vw,44px); display:flex; flex-direction:column; gap:10px}
+.back{font-family:var(--f-mono); font-size:12px; color:var(--muted); text-decoration:none; width:max-content}
+.back:hover{color:var(--accent)}
+.eyebrow{font-family:var(--f-mono); font-size:12px; letter-spacing:.12em; text-transform:uppercase; color:var(--muted)}
+h1{font-family:var(--f-display); font-weight:700; font-size:clamp(48px,9vw,96px); line-height:.9; margin:0; text-transform:uppercase; text-wrap:balance}
+h1 span{color:var(--accent)}
+.lede{max-width:58ch; margin:4px 0 0; font-size:clamp(16.5px,2vw,18.5px)}
+.cartouche{border-top:1.5px solid var(--ink); display:grid; grid-template-columns:repeat(4,1fr)}
+.cell{padding:12px 16px; border-right:1px solid var(--line); min-width:0}
+.cell:last-child{border-right:0}
+.cell dt{font-family:var(--f-mono); font-size:10.5px; letter-spacing:.12em; text-transform:uppercase; color:var(--muted)}
+.cell dd{margin:2px 0 0; font-family:var(--f-display); font-size:20px; font-weight:600; line-height:1.2}
+
+.section-label{display:flex; align-items:baseline; gap:14px; border-top:3px solid var(--ink); padding-top:10px}
+.section-label h2{font-family:var(--f-display); font-size:30px; font-weight:600; text-transform:uppercase; margin:0; line-height:1}
+.section-label span{font-family:var(--f-mono); font-size:12px; color:var(--muted)}
+
+.tools{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px}
+.tool{background:var(--sheet); border:1.5px solid var(--ink); display:flex; flex-direction:column; min-width:0; color:var(--ink); text-decoration:none; position:relative}
+a.tool{transition:transform .15s ease, box-shadow .15s ease}
+a.tool:hover{transform:translate(-3px,-3px); box-shadow:6px 6px 0 var(--accent)}
+a.tool:hover .go{background:var(--accent); color:var(--accent-ink); border-color:var(--accent)}
+.tool.soon{border-style:dashed; border-color:var(--muted)}
+.tool.soon .fig,.tool.soon h3{opacity:.62}
+.fig{border-bottom:1px solid var(--line); background:var(--paper); aspect-ratio:8/3; max-width:100%; position:relative; display:grid; place-items:center; overflow:hidden}
+.fig img{width:100%; height:100%; object-fit:contain; display:block}
+.fig-title{display:none; font-family:var(--f-display); font-size:clamp(28px,4vw,40px); font-weight:600; text-transform:uppercase; color:var(--muted); letter-spacing:.02em; text-align:center; padding:0 16px}
+.fig.empty{background-image:repeating-linear-gradient(135deg,transparent 0 10px,var(--grid) 10px 11px)}
+.fig.empty .fig-title{display:block}
+.body{padding:16px 20px 20px; display:flex; flex-direction:column; gap:8px; flex:1}
+.top{display:flex; justify-content:space-between; align-items:center; gap:10px}
+.code{font-family:var(--f-mono); font-size:12px; color:var(--rebar); letter-spacing:.06em}
+.status{font:500 11px var(--f-mono); letter-spacing:.08em; text-transform:uppercase; padding:3px 8px; border:1px solid currentColor}
+.status.ok{color:var(--ok); background:var(--ok-bg)}
+.status.soon{color:var(--muted)}
+.tool h3{font-family:var(--f-display); font-size:30px; font-weight:700; line-height:1; margin:0; text-transform:uppercase}
+.tool p{margin:0; color:var(--muted); font-size:15px}
+.tool ul{margin:2px 0 0; padding:0; list-style:none; display:flex; flex-wrap:wrap; gap:6px}
+.tool li{font-family:var(--f-mono); font-size:11.5px; padding:3px 8px; border:1px solid var(--line); color:var(--ink)}
+.go{margin-top:auto; align-self:flex-start; font-family:var(--f-mono); font-size:13px; padding:8px 14px; border:1.5px solid var(--ink); margin-top:12px}
+.later{margin-top:auto; padding-top:12px; font-family:var(--f-mono); font-size:12px; color:var(--muted)}
+
+.notes{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:0; border:1.5px solid var(--ink); background:var(--sheet)}
+.notes > div{padding:18px 20px; border-right:1px solid var(--line); display:flex; flex-direction:column; gap:6px; min-width:0}
+.notes > div:last-child{border-right:0}
+.notes h3{font-family:var(--f-mono); font-size:11px; font-weight:500; letter-spacing:.12em; text-transform:uppercase; color:var(--rebar); margin:0}
+.notes p{margin:0; font-size:15px}
+
+
+footer{font-family:var(--f-mono); font-size:12px; color:var(--muted); display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px; border-top:1px solid var(--line); padding-top:16px}
+
+@media (max-width:760px){
+  .tools{grid-template-columns:1fr}
+  .notes{grid-template-columns:1fr}
+  .notes > div{border-right:0; border-bottom:1px solid var(--line)}
+  .notes > div:last-child{border-bottom:0}
+  .cartouche{grid-template-columns:1fr 1fr}
+  .cell:nth-child(2){border-right:0}
+  .cell:nth-child(-n+2){border-bottom:1px solid var(--line)}
+}
+@media (prefers-reduced-motion:reduce){a.tool{transition:none} a.tool:hover{transform:none}}
+</style>
+</head>
+<body>
+<main class="wrap">
+
+  <header class="sheet">
+    <div class="head">
+      <a class="back" href="https://www.mhenni.tn/">← mhenni.tn</a>
+      <div class="eyebrow">Habib Mhenni · ISET de Nabeul</div>
+      <h1>Calculettes <span>béton armé</span></h1>
+      <p class="lede">Choisissez l'élément de structure à dimensionner. Chaque outil calcule le ferraillage selon l'Eurocode 2, affiche la note de calcul complète, formule par formule, et montre le ferraillage en 3D.</p>
+    </div>
+    <dl class="cartouche">
+      <div class="cell"><dt>Norme</dt><dd>EN 1992-1-1</dd></div>
+      <div class="cell"><dt>Outils disponibles</dt><dd>3 sur 5</dd></div>
+      <div class="cell"><dt>Public</dt><dd>Génie civil · BAT</dd></div>
+      <div class="cell"><dt>Accès</dt><dd>Libre et gratuit</dd></div>
+    </dl>
+  </header>
+
+  <div class="section-label"><h2>Éléments</h2><span>Cliquez sur un outil disponible pour l'ouvrir</span></div>
+
+  <section class="tools" aria-label="Outils de calcul">
+
+    <a class="tool" href="poutre/">
+      <div class="fig" aria-hidden="true">
+        <!-- Image : images/poutre.svg (format conseillé 640 × 240) -->
+        <img src="images/poutre.svg" alt="" loading="lazy" onerror="this.parentElement.classList.add('empty');this.remove()">
+        <span class="fig-title">Poutre</span>
+      </div>
+      <div class="body">
+        <div class="top"><span class="code">BA-01 · FLEXION SIMPLE</span><span class="status ok">Disponible</span></div>
+        <h3>Poutre</h3>
+        <p>Section rectangulaire sur deux appuis : aciers tendus et comprimés, cadres, enrobage, disposition des barres.</p>
+        <ul><li>ELU flexion</li><li>Effort tranchant</li><li>Coupe ferraillée</li><li>Vue 3D</li><li>Note de calcul</li></ul>
+        <span class="go">Ouvrir l'outil →</span>
+      </div>
+    </a>
+
+    <a class="tool" href="poteau/">
+      <div class="fig" aria-hidden="true">
+        <!-- Image : images/poteau.svg (format conseillé 640 × 240) -->
+        <img src="images/poteau.svg" alt="" loading="lazy" onerror="this.parentElement.classList.add('empty');this.remove()">
+        <span class="fig-title">Poteau</span>
+      </div>
+      <div class="body">
+        <div class="top"><span class="code">BA-02 · COMPRESSION CENTRÉE</span><span class="status ok">Disponible</span></div>
+        <h3>Poteau</h3>
+        <p>Poteau rectangulaire ou circulaire : élancement, méthode EC2 ou simplifiée, armatures longitudinales et transversales, ELS.</p>
+        <ul><li>Élancement λ</li><li>Méthode simplifiée</li><li>Cadres et épingles</li><li>Vue 3D</li><li>Note de calcul</li></ul>
+        <span class="go">Ouvrir l'outil →</span>
+      </div>
+    </a>
+
+    <a class="tool" href="semelle/">
+      <div class="fig" aria-hidden="true">
+        <!-- Image : images/semelle.svg (format conseillé 640 × 240) -->
+        <img src="images/semelle.svg" alt="" loading="lazy" onerror="this.parentElement.classList.add('empty');this.remove()">
+        <span class="fig-title">Semelle isolée</span>
+      </div>
+      <div class="body">
+        <div class="top"><span class="code">BA-03 · FONDATION</span><span class="status ok">En test</span></div>
+        <h3>Semelle isolée</h3>
+        <p>Semelle carrée ou homothétique sous poteau centré : coffrage sur le sol, hauteur, deux nappes d'armatures, poinçonnement.</p>
+        <ul><li>Contrainte du sol</li><li>Bielles et console</li><li>Poinçonnement</li><li>Attentes</li><li>Vue 3D</li></ul>
+        <span class="go">Ouvrir l'outil →</span>
+      </div>
+    </a>
+
+    <div class="tool soon" aria-disabled="true">
+      <div class="fig" aria-hidden="true">
+        <!-- Image : images/transversales.svg (format conseillé 640 × 240) -->
+        <img src="images/transversales.svg" alt="" loading="lazy" onerror="this.parentElement.classList.add('empty');this.remove()">
+        <span class="fig-title">Armatures transversales</span>
+      </div>
+      <div class="body">
+        <div class="top"><span class="code">BA-04 · EFFORT TRANCHANT</span><span class="status soon">Prévu</span></div>
+        <h3>Armatures transversales</h3>
+        <p>Poutre soumise à l'effort tranchant : bielles d'inclinaison variable, section et espacement des cadres, répartition le long de la travée.</p>
+        <ul><li>V<sub>Rd,c</sub> et V<sub>Rd,max</sub></li><li>Cadres et étriers</li><li>Répartition</li></ul>
+      </div>
+    </div>
+
+    <div class="tool soon" aria-disabled="true">
+      <div class="fig" aria-hidden="true">
+        <!-- Image : images/poutre-continue.svg (format conseillé 640 × 240) -->
+        <img src="images/poutre-continue.svg" alt="" loading="lazy" onerror="this.parentElement.classList.add('empty');this.remove()">
+        <span class="fig-title">Poutre continue</span>
+      </div>
+      <div class="body">
+        <div class="top"><span class="code">BA-05 · PLUSIEURS TRAVÉES</span><span class="status soon">Prévu</span></div>
+        <h3>Poutre continue</h3>
+        <p>Poutre sur plusieurs appuis : moments sur appuis et en travée, efforts tranchants, ferraillage de chaque travée.</p>
+        <ul><li>Moments sur appuis</li><li>Courbes enveloppes</li><li>Ferraillage par travée</li></ul>
+      </div>
+    </div>
+
+    <a class="tool" href="https://pivots.mhenni.tn/">
+      <div class="fig" aria-hidden="true">
+        <!-- Image : images/pivots.svg (format conseillé 640 × 240) -->
+        <img src="images/pivots.svg" alt="" loading="lazy" onerror="this.parentElement.classList.add('empty');this.remove()">
+        <span class="fig-title">Les trois pivots</span>
+      </div>
+      <div class="body">
+        <div class="top"><span class="code">BA-00 · COMPRENDRE L'ELU</span><span class="status ok">Disponible</span></div>
+        <h3>Les trois pivots</h3>
+        <p>Faire pivoter la section autour de A, B et C pour comprendre les domaines de déformation avant de dimensionner.</p>
+        <ul><li>Domaines 1 à 5</li><li>Contraintes</li><li>Résultantes</li><li>Vue 3D</li></ul>
+        <span class="go">Ouvrir l'outil →</span>
+      </div>
+    </a>
+  </section>
+
+  <section class="notes" aria-label="À savoir">
+    <div><h3>Pour qui</h3><p>Les étudiants du département génie civil de l'ISET de Nabeul, et toute personne qui apprend le béton armé.</p></div>
+    <div><h3>Méthode</h3><p>Les formules suivent le cours de béton armé. Chaque résultat est justifié dans la note de calcul de l'outil.</p></div>
+    <div><h3>Limites</h3><p>Outils pédagogiques : ils ne remplacent pas une note de calcul vérifiée par un ingénieur.</p></div>
+  </section>
+
+  <footer>
+    <span>🄯 2025–2026 Habib Mhenni · <a href="https://cours.mhenni.tn/">Espace cours</a></span>
+    <span>calculette.mhenni.tn</span>
+  </footer>
+</main>
+
+</body>
+</html>

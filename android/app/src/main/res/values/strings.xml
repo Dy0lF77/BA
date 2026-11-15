@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Calculette BA</string>
+    <string name="title_activity_main">Calculette BA</string>
+    <string name="package_name">tn.mhenni.calculette</string>
+    <string name="custom_url_scheme">tn.mhenni.calculette</string>
+</resources>

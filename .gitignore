@@ -1,0 +1,16 @@
+node_modules/
+www/
+dist/
+*.apk
+*.aab
+
+# Clés de signature : JAMAIS dans le dépôt (elles vont dans les secrets GitHub)
+*.p12
+*.jks
+*.keystore
+keystore.properties
+
+.DS_Store
+.idea/
+.vscode/
+*.log

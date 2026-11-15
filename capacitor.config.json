@@ -1,0 +1,8 @@
+{
+  "appId": "tn.mhenni.calculette",
+  "appName": "Calculette BA",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": false
+  }
+}

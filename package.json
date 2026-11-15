@@ -1,0 +1,27 @@
+{
+  "name": "calculette-ba",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Calculettes pédagogiques de béton armé selon l'Eurocode 2 (web + application Android)",
+  "license": "GPL-3.0-or-later",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build-www.mjs",
+    "sync": "npm run build && npx cap sync android",
+    "serve": "npm run build && npx --yes http-server www -p 8080 -c-1",
+    "android:debug": "npm run sync && cd android && ./gradlew assembleDebug",
+    "android:release": "npm run sync && cd android && ./gradlew assembleRelease"
+  },
+  "dependencies": {
+    "@capacitor/android": "^8.6.2",
+    "@capacitor/app": "^8.1.2",
+    "@capacitor/core": "^8.6.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.6.2",
+    "@fontsource/barlow-condensed": "^5.0.0",
+    "@fontsource/jetbrains-mono": "^5.0.0",
+    "@fontsource/lato": "^5.0.0",
+    "three": "0.170.0"
+  }
+}
