@@ -63,7 +63,18 @@ jobs:
             echo "::warning::Secrets de signature absents : APK de TEST signé en debug. Il ne s'installe pas par-dessus l'ancienne appli. Voir README, section Signature."
             echo "SIGNED=false" >> "$GITHUB_ENV"
           else
-            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/cle.p12"
+            # Tolère espaces et retours à la ligne ajoutés au collage
+            CLEAN=$(printf '%s' "$KEYSTORE_B64" | tr -d ' \r\n\t')
+            echo "Longueur du secret nettoyé : ${#CLEAN} caractères (attendu : 3544)"
+            if ! printf '%s' "$CLEAN" | base64 -d > "$RUNNER_TEMP/cle.p12" 2>/dev/null; then
+              echo "::error::ANDROID_KEYSTORE_BASE64 n'est pas du base64 valide. Recolle le contenu complet de secret-ANDROID_KEYSTORE_BASE64.txt."
+              exit 1
+            fi
+            if [ "$(sha256sum "$RUNNER_TEMP/cle.p12" | cut -d' ' -f1)" != "550df79bd1f6eba2aaae274e875df9bbbe6e6363f215b51ee13ab1b1b871d1c1" ]; then
+              echo "::error::La clé décodée ne correspond pas à cle-signature-calculette.p12 (secret tronqué ou autre fichier)."
+              exit 1
+            fi
+            echo "Clé reçue : identique à l'originale."
             echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/cle.p12" >> "$GITHUB_ENV"
             echo "SIGNED=true" >> "$GITHUB_ENV"
           fi
