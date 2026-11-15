@@ -1,2 +1,2 @@
 # BA
-Calcultee pédagogique de calcul des sections en bétona armé selon l4eurocode 2
+Calcultte pédagogique de calcul des sections en bétona armé selon l'eurocode 2
