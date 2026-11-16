@@ -11,3 +11,6 @@ Projet : calculettes de béton armé (Eurocode 2) pour les étudiants de Habib M
 - Formules et valeurs EC2 : ne jamais inventer un coefficient. En cas de doute, demander ou citer l'article de la norme.
 - Vérifier une modification de calcul sur les exercices du cours avant de la pousser.
 - Avant de pousser : `npm run build` doit passer.
+- Aucun calcul ni dessin pendant la saisie : tout part du bouton « Calculer » (`calculer()` → `render()`). Ne jamais rebrancher `render` sur les événements `input` ou `change`.
+- Interface allégée : la classe `lite` est posée sur `<html>` dans l'appli et sous 720 px de large (deux écrans saisie / résultats, volets `.fold` repliés). Toute nouvelle section de détail prend les classes `after fold`.
+- Vue 3D : three.js est chargé à la demande (`start3d()`), la scène est libérée quand la vue est masquée, et les barres sont lisses en mode `lite`. Ne pas remettre d'`import` statique de three.js.

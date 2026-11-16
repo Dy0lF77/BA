@@ -34,9 +34,23 @@ calculette.mhenni.tn    │
 | versionCode | Numéro du run GitHub + 1 | Toujours croissant, sans y penser. |
 | Android minimum | 7.0 (API 24) | Imposé par Capacitor 8. La v1 allait jusqu'à Android 5. |
 
+## Interface et performances (16 novembre 2026)
+
+Constat sur le prototype : chaque frappe relançait le calcul et reconstruisait toute la vue 3D (jusqu'à 40 Mo de géométrie pour la semelle). Sur téléphone, l'appli se bloquait.
+
+| Sujet | Règle |
+|---|---|
+| Calcul | Uniquement au clic sur « Calculer ». La saisie ne déclenche rien. |
+| États | `html[data-etat]` vaut `saisie`, `resultat` ou `perime` (données modifiées après un calcul, site seulement). |
+| Interface allégée | Classe `lite` sur `<html>` : appli Capacitor ou écran de moins de 720 px. Deux écrans (données, puis résultats). |
+| Résultats visibles | Verdict, aciers retenus, schémas 2D, avertissements. Le reste est dans des volets repliés : 3D, note de calcul, hypothèses. |
+| Vue 3D | three.js chargé à l'ouverture du volet. Barres lisses en `lite` (environ 50 fois moins de géométrie). Scène libérée à la fermeture. |
+| Bouton retour | Depuis les résultats, il ramène à la saisie (entrée d'historique). |
+
 ## Feuille de route
 
 1. **Prototype** (fait) : 3 outils hors ligne, APK compilé par GitHub.
+1. **Interface mobile** (fait) : bouton Calculer, deux écrans, 3D à la demande.
 2. **Confort mobile** : barre d'état aux couleurs de l'appli, partage de la note de calcul en PDF (plugin Share), mémorisation des dernières saisies.
 3. **Nouveaux outils** : armatures transversales, poutre continue, descente de charges, intégration des pivots.
 4. **Calculs partagés** : extraire les formules EC2 dans un module JS commun (`web/lib/ec2.js`) testé automatiquement contre les exercices du cours.

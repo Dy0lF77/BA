@@ -172,6 +172,53 @@ footer{font-family:var(--f-mono); font-size:12px; color:var(--muted); display:fl
 .lbl3.a{color:var(--accent); border-color:var(--accent)}
 .stage3d.nolabels .lbl3{visibility:hidden}
 .nogl{padding:24px 18px; font-size:14.5px; color:var(--bad)}
+
+/* ---------- Calcul à la demande : saisie → bouton Calculer → résultat ---------- */
+.calc-bar{padding:14px 18px 18px; border-top:1.5px solid var(--ink); display:grid; gap:10px}
+.calc-bar .warnings{padding:0; margin:0}
+.calc-bar .warnings:empty{display:none}
+.btn-calc{font:700 20px var(--f-display); letter-spacing:.06em; text-transform:uppercase; padding:14px 18px; min-height:52px;
+  border:1.5px solid var(--accent); background:var(--accent); color:var(--accent-ink); cursor:pointer; width:100%}
+.btn-calc:active{transform:translateY(1px)}
+.wait{margin:0; padding:28px 18px; color:var(--muted); font-size:15px; line-height:1.5}
+.stale{display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; padding:10px 18px;
+  background:var(--warn-bg); color:var(--ink); border-bottom:1.5px solid var(--warn); font-size:14px}
+.stale[hidden]{display:none}
+.res-nav{display:none}
+html[data-etat="saisie"] .after{display:none}
+html[data-etat="saisie"] .result > :not(.panel-title):not(.wait){display:none}
+html:not([data-etat="saisie"]) .wait{display:none}
+html[data-etat="perime"] .result > :not(.panel-title):not(.stale), html[data-etat="perime"] .after:not(.result){opacity:.45}
+
+/* ---------- Interface allégée : application et petits écrans (classe .lite posée par le script) ---------- */
+html.lite .wrap{padding-left:10px; padding-right:10px}
+html.lite .avatar, html.lite .lede, html.lite .cartouche, html.lite .ref, html.lite .hint, html.lite .legend, html.lite .stage3d .hud{display:none}
+html.lite .head{padding-top:12px; padding-bottom:12px}
+html.lite .fold:not(.open) #print{display:none}
+html.lite .stage3d .views{flex-direction:row; z-index:3}
+html.lite header.sheet{margin-bottom:12px}
+html.lite h1{font-size:28px; margin:2px 0 0}
+html.lite .main{gap:12px}
+html.lite .panel{margin-bottom:12px}
+html.lite .result{position:static}
+html.lite[data-etat="saisie"] .result{display:none}
+html.lite:not([data-etat="saisie"]) #form{display:none}
+html.lite .res-nav{display:block; padding:10px 18px; border-bottom:1px solid var(--line)}
+html.lite .res-nav .btn{width:100%; min-height:44px; font-size:14px}
+html.lite .calc-bar{position:sticky; bottom:0; background:var(--sheet); padding-bottom:calc(14px + env(safe-area-inset-bottom,0px)); z-index:5}
+html.lite .field input, html.lite .field select{font-size:16px}   /* évite le zoom automatique à la saisie */
+html.lite .fold > .panel-title, html.lite .fold > .note-head{cursor:pointer; border-bottom:0; align-items:center; min-height:48px; -webkit-tap-highlight-color:transparent}
+html.lite .fold > .panel-title::after, html.lite .fold > .note-head::after{content:"+"; font:500 22px var(--f-mono); color:var(--accent); margin-left:auto}
+html.lite .fold.open > .panel-title, html.lite .fold.open > .note-head{border-bottom:1.5px solid var(--ink)}
+html.lite .fold.open > .panel-title::after, html.lite .fold.open > .note-head::after{content:"−"}
+html.lite .fold:not(.open) > :not(.panel-title):not(.note-head){display:none}
+html.lite .stage3d{aspect-ratio:1; min-height:280px}
+html.lite .two{gap:0}
+html.app #print, html.app footer{display:none}
+@media print{
+  html[data-etat] #form, html[data-etat] .result, html[data-etat] .after{display:revert; opacity:1}
+  .calc-bar, .res-nav, .stale, .wait{display:none !important}
+}
 </style>
 <script type="importmap">
 { "imports": {
@@ -276,10 +323,14 @@ footer{font-family:var(--f-mono); font-size:12px; color:var(--muted); display:fl
           <option value="RL6">RL ϕ6</option><option value="HA6" selected>HA6</option><option value="RL8">RL ϕ8</option><option value="HA8">HA8</option><option value="HA10">HA10</option>
         </select></div></div>
       </fieldset>
+      <div class="calc-bar"><ul class="warnings" id="form-errors" aria-live="polite"></ul><button type="button" class="btn-calc" id="calc">Calculer</button></div>
     </form>
 
     <section class="panel result" aria-live="polite" aria-labelledby="h-res">
       <div class="panel-title"><h2 id="h-res">Ferraillage</h2><span class="ref">A.2</span></div>
+      <p class="wait">Saisissez les données, puis cliquez sur <b>Calculer</b>.</p>
+      <div class="res-nav"><button type="button" class="btn" id="edit">← Modifier les données</button></div>
+      <div class="stale" id="stale" hidden><span>Données modifiées : ces résultats ne sont plus à jour.</span><button type="button" class="btn" id="recalc">Recalculer</button></div>
       <div class="verdict" id="verdict"></div>
       <div class="method" id="method"></div>
       <div class="answer" id="answer"></div>
@@ -291,7 +342,7 @@ footer{font-family:var(--f-mono); font-size:12px; color:var(--muted); display:fl
     </section>
   </div>
 
-  <section class="panel" aria-labelledby="h-3d">
+  <section class="panel after fold" id="sec-3d" aria-labelledby="h-3d">
     <div class="panel-title"><h2 id="h-3d">Vue 3D · ferraillage</h2><span class="ref">A.3</span></div>
     <div class="toolbar3d">
       <label><input type="checkbox" id="v-beton" checked> Béton</label>
@@ -309,7 +360,7 @@ footer{font-family:var(--f-mono); font-size:12px; color:var(--muted); display:fl
     </div>
   </section>
 
-  <section class="panel">
+  <section class="panel after fold">
     <div class="note-head">
       <h2>Note de calcul</h2>
       <button type="button" class="btn no-print" id="print" hidden>Imprimer la note</button>
@@ -317,7 +368,7 @@ footer{font-family:var(--f-mono); font-size:12px; color:var(--muted); display:fl
     <div class="table-wrap"><table id="note"><thead><tr><th>Grandeur</th><th>Formule</th><th style="text-align:right">Valeur</th></tr></thead><tbody></tbody></table></div>
   </section>
 
-  <section class="panel">
+  <section class="panel fold">
     <div class="panel-title"><h2>Méthode et hypothèses</h2><span class="ref">A.4</span></div>
     <div class="help">
       <ul>
@@ -701,42 +752,101 @@ footer{font-family:var(--f-mono); font-size:12px; color:var(--muted); display:fl
     shape = s;
     $("shape-rect").setAttribute("aria-pressed", s === "rect"); $("shape-circ").setAttribute("aria-pressed", s === "circ");
     document.querySelectorAll("[data-shape]").forEach((e) => { e.hidden = e.dataset.shape !== s; });
-    render();
+    touch();
   }
   function setMode(m) {
     mode = m;
     $("mode-gq").setAttribute("aria-pressed", m === "gq"); $("mode-ned").setAttribute("aria-pressed", m === "ned");
     document.querySelectorAll("[data-mode]").forEach((e) => { e.hidden = e.dataset.mode !== m; });
-    render();
+    touch();
   }
   function syncK() { document.querySelectorAll("[data-k]").forEach((e) => { e.hidden = $("support").value !== "k"; }); }
 
-  $("form").addEventListener("input", render);
-  $("form").addEventListener("change", () => { syncK(); render(); });
+
+  // ---------- États de la page : saisie → (Calculer) → résultat ----------
+  // Rien n'est calculé pendant la saisie. Le calcul, les dessins et la vue 3D ne partent qu'au clic sur « Calculer ».
+  const root = document.documentElement, isApp = !!window.Capacitor, mqLite = matchMedia("(max-width: 720px)");
+  let pushed = false;
+  function setLite() { root.classList.toggle("lite", isApp || mqLite.matches); root.classList.toggle("app", isApp); window.dispatchEvent(new Event("etat-maj")); }
+  function setEtat(e) { root.dataset.etat = e; $("stale").hidden = e !== "perime"; window.dispatchEvent(new Event("etat-maj")); }
+  function touch() { $("form-errors").innerHTML = ""; if (root.dataset.etat === "resultat") setEtat("perime"); }
+  function calculer() {
+    const errs = validate(read());
+    if (errs.length) {
+      $("form-errors").innerHTML = errs.map((e) => `<li class="bad">${e}</li>`).join("");
+      $("form-errors").scrollIntoView({ block: "center" });
+      return;
+    }
+    $("form-errors").innerHTML = "";
+    render(); setEtat("resultat");
+    if (root.classList.contains("lite")) {
+      if (!pushed) { history.pushState({ etat: "resultat" }, ""); pushed = true; }   // le bouton retour du téléphone ramène à la saisie
+      window.scrollTo(0, 0);
+    } else document.querySelector(".result").scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+  function modifier() { if (pushed) history.back(); else { setEtat("saisie"); window.scrollTo(0, 0); } }
+  window.addEventListener("popstate", () => { pushed = false; setEtat("saisie"); window.scrollTo(0, 0); });
+  // Volets repliables (interface allégée uniquement)
+  document.querySelectorAll(".fold").forEach((s) => {
+    const head = s.querySelector(":scope > .panel-title, :scope > .note-head");
+    head.addEventListener("click", (e) => {
+      if (!root.classList.contains("lite") || e.target.closest("button")) return;
+      s.classList.toggle("open"); s.dispatchEvent(new Event("fold")); window.dispatchEvent(new Event("etat-maj"));
+    });
+  });
+  mqLite.addEventListener("change", setLite);
+  $("calc").addEventListener("click", calculer);
+  $("recalc").addEventListener("click", calculer);
+  $("edit").addEventListener("click", modifier);
+
+  $("form").addEventListener("input", touch);
+  $("form").addEventListener("change", () => { syncK(); touch(); });
   $("shape-rect").addEventListener("click", () => setShape("rect"));
   $("shape-circ").addEventListener("click", () => setShape("circ"));
   $("mode-gq").addEventListener("click", () => setMode("gq"));
   $("mode-ned").addEventListener("click", () => setMode("ned"));
   try { if (window.self === window.top) { $("print").hidden = false; $("print").addEventListener("click", () => window.print()); } } catch (e) {}
-  syncK(); render();
+  syncK(); setLite(); setEtat("saisie");
 })();
 </script>
 
 <script type="module">
-import * as THREE from "three";
-import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { CSS2DRenderer, CSS2DObject } from "three/addons/renderers/CSS2DRenderer.js";
 
 const $ = (id) => document.getElementById(id);
 const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+// La vue 3D est coûteuse : three.js n'est chargé, et la scène construite, que lorsque la vue est réellement affichée.
+// En interface allégée (application, petit écran), elle ne s'ouvre qu'à la demande et les barres sont lisses.
+const root = document.documentElement, sec3d = $("sec-3d");
+const lite = () => root.classList.contains("lite");
+const shown = () => !document.hidden && root.dataset.etat !== "saisie" && !!window.__calc && (!lite() || sec3d.classList.contains("open"));
+let api = null, starting = false;
+async function sync() {
+  if (!shown()) { if (api) api.hide(); return; }
+  if (!api) {
+    if (starting) return; starting = true;
+    try { api = await start3d(); } catch (e) { console.error(e); api = { show() {}, hide() {} }; }
+    starting = false;
+    if (!shown()) return;
+  }
+  api.show(window.__calc);
+}
+window.addEventListener("calc-maj", sync);
+window.addEventListener("etat-maj", sync);
+document.addEventListener("visibilitychange", sync);
+
+async function start3d() {
+const THREE = await import("three");
+const { OrbitControls } = await import("three/addons/controls/OrbitControls.js");
+const { CSS2DRenderer, CSS2DObject } = await import("three/addons/renderers/CSS2DRenderer.js");
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const stage = $("stage3d");
 let renderer;
 try { renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true }); }
 catch (e) { stage.innerHTML = '<p class="nogl">WebGL n\'est pas disponible sur cet appareil : la vue 3D ne peut pas s\'afficher.</p>'; }
 
-if (renderer) {
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+if (!renderer) return { show() {}, hide() {} };
+{
+  renderer.setPixelRatio(Math.min(devicePixelRatio, lite() ? 1.5 : 2));
   stage.prepend(renderer.domElement);
   const labels = new CSS2DRenderer(); labels.domElement.className = "labels"; stage.appendChild(labels.domElement);
   const scene = new THREE.Scene();
@@ -760,7 +870,7 @@ if (renderer) {
   function tube(points, r, mat, group) {
     const path = new THREE.CurvePath();
     for (let i = 0; i < points.length - 1; i++) if (points[i].distanceTo(points[i + 1]) > 1e-6) path.add(new THREE.LineCurve3(points[i], points[i + 1]));
-    const mesh = new THREE.Mesh(new THREE.TubeGeometry(path, Math.max(8, points.length * 2), r, 8, false), mat); group.add(mesh);
+    const mesh = new THREE.Mesh(new THREE.TubeGeometry(path, Math.max(8, points.length * 2), r, lite() ? 5 : 8, false), mat); group.add(mesh);
     // fonds pleins aux deux extrémités
     [[points[0], points[1]], [points[points.length - 1], points[points.length - 2]]].forEach(([e, n]) => {
       const disc = new THREE.Mesh(new THREE.CircleGeometry(r, 12), mat);
@@ -770,6 +880,10 @@ if (renderer) {
   // Barre HA pleine : cylindre fermé aux deux bouts, avec deux nervures longitudinales
   // et des verrous inclinés (inclinaison opposée sur chaque demi-circonférence), comme une barre à haute adhérence.
   function ribbed(P1, P2, r, mat, group) {
+    if (lite()) {   // barre lisse : quelques dizaines de triangles au lieu de plusieurs dizaines de milliers
+      const d0 = P2.clone().sub(P1), m0 = new THREE.Mesh(new THREE.CylinderGeometry(r, r, d0.length(), 10, 1, false), mat);
+      m0.position.copy(P1).addScaledVector(d0, 0.5); m0.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d0.normalize()); group.add(m0); return;
+    }
     const d = P2.clone().sub(P1), len = d.length(), pitch = Math.max(1.4 * r, 0.006);   // pas des verrous ≈ 0,7 ϕ
     const segs = Math.min(1600, Math.ceil(len / pitch * 6)), g = new THREE.CylinderGeometry(r, r, len, 24, segs, false);
     const p = g.attributes.position, h = 0.11 * r;   // hauteur des verrous, légèrement accentuée pour la lecture
@@ -902,15 +1016,20 @@ if (renderer) {
   $("v-iso").addEventListener("click", () => view("iso"));
   $("v-sec").addEventListener("click", () => view("sec"));
   $("v-side").addEventListener("click", () => view("side"));
-  const resize = () => { const w = stage.clientWidth, hh = stage.clientHeight; renderer.setSize(w, hh, false); labels.setSize(w, hh); camera.aspect = w / hh; camera.updateProjectionMatrix(); };
+  const resize = () => { const w = stage.clientWidth, hh = stage.clientHeight; if (!w || !hh) return; renderer.setSize(w, hh, false); labels.setSize(w, hh); camera.aspect = w / hh; camera.updateProjectionMatrix(); };
   new ResizeObserver(resize).observe(stage); resize();
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change", theme);
   theme();
   const go = (R) => { Object.values(G).forEach(clear); build(R); if (first) { view("iso"); first = false; } vis(); };
-  window.addEventListener("calc-maj", (e) => go(e.detail));
-  if (window.__calc) go(window.__calc);
-  const loop = () => { controls.update(); renderer.render(scene, camera); labels.render(scene, camera); requestAnimationFrame(loop); };
-  loop();
+  let raf = 0, built = null, builtLite = null;
+  const loop = () => { raf = requestAnimationFrame(loop); controls.update(); renderer.render(scene, camera); labels.render(scene, camera); };
+  return {
+    // Reconstruit seulement si le résultat (ou le niveau de détail) a changé, puis lance l'affichage.
+    show(R) { if (R !== built || builtLite !== lite()) { resize(); go(R); built = R; builtLite = lite(); } if (!raf) loop(); },
+    // Vue masquée : on arrête le rendu et on libère la géométrie (mémoire graphique).
+    hide() { if (raf) { cancelAnimationFrame(raf); raf = 0; } if (built) { Object.values(G).forEach(clear); renderer.renderLists.dispose(); built = null; } }
+  };
+}
 }
 </script>
 </body>
