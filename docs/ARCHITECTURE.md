@@ -45,6 +45,7 @@ Constat sur le prototype : chaque frappe relançait le calcul et reconstruisait 
 | Interface allégée | Classe `lite` sur `<html>` : appli Capacitor ou écran de moins de 720 px. Deux écrans (données, puis résultats). |
 | Résultats visibles | Verdict, aciers retenus, schémas 2D, avertissements. Le reste est dans des volets repliés : 3D, note de calcul, hypothèses. |
 | Vue 3D | three.js chargé à l'ouverture du volet. Barres lisses en `lite` (environ 50 fois moins de géométrie). Scène libérée à la fermeture. |
+| Splash | Écran bleu animé de 3 s puis figé 1,5 s au lancement de l'appli (`#splash`, `web/index.html`). Une fois par lancement, un toucher l'abrège. Le lancement système Android est un fond bleu uni, pour un enchaînement sans flash. |
 | Bouton retour | Depuis les résultats, il ramène à la saisie (entrée d'historique). |
 
 ## Feuille de route
