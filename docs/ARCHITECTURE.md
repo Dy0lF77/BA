@@ -28,7 +28,7 @@ calculette.mhenni.tn    │
 | Emballage mobile | Capacitor 8 | Reprend les pages telles quelles. Ouvre la voie à iOS et aux plugins natifs. |
 | Hors ligne | Polices (Fontsource) et three.js copiés dans `www/vendor/` | Le site charge Google Fonts et jsdelivr. L'appli ne doit rien télécharger. |
 | Liens | `https://calculette.mhenni.tn/` réécrit en `index.html` local | Le bouton « ← Toutes les calculettes » reste dans l'appli. |
-| Liens externes | pivots, cours, mhenni.tn | Capacitor les ouvre dans le navigateur du téléphone. |
+| Liens externes | cours, mhenni.tn | Capacitor les ouvre dans le navigateur du téléphone. |
 | Bouton retour | Plugin `@capacitor/app` | Retour arrière dans l'historique au lieu de fermer l'appli. |
 | Signature | Clé de la v1 (apktool), en secrets GitHub | Mise à jour par-dessus l'ancienne appli. |
 | versionCode | Numéro du run GitHub + 1 | Toujours croissant, sans y penser. |
@@ -46,6 +46,8 @@ Constat sur le prototype : chaque frappe relançait le calcul et reconstruisait 
 | Résultats visibles | Verdict, aciers retenus, schémas 2D, avertissements. Le reste est dans des volets repliés : 3D, note de calcul, hypothèses. |
 | Vue 3D | three.js chargé à l'ouverture du volet. Barres lisses en `lite` (environ 50 fois moins de géométrie). Scène libérée à la fermeture. |
 | Splash | Écran bleu animé de 3 s puis figé 1,5 s au lancement de l'appli (`#splash`, `web/index.html`). Une fois par lancement, un toucher l'abrège. Le lancement système Android est un fond bleu uni, pour un enchaînement sans flash. |
+| Logo et jingle | Logo ISET centré en haut du splash (SVG en ligne). Jingle `web/sound/jingle.m4a` (3,9 s) joué au lancement dans l'appli, coupé au toucher. |
+| Pivots | `web/pivots/` : explorateur 3D en direct (curseur, glissement de la poignée). Rendu à la demande (pas de boucle continue), sans antialiasing en mode léger. Mêmes dépendances que poutre/poteau (three.js local). |
 | Bouton retour | Depuis les résultats, il ramène à la saisie (entrée d'historique). |
 
 ## Feuille de route
@@ -53,7 +55,7 @@ Constat sur le prototype : chaque frappe relançait le calcul et reconstruisait 
 1. **Prototype** (fait) : 3 outils hors ligne, APK compilé par GitHub.
 1. **Interface mobile** (fait) : bouton Calculer, deux écrans, 3D à la demande.
 2. **Confort mobile** : barre d'état aux couleurs de l'appli, partage de la note de calcul en PDF (plugin Share), mémorisation des dernières saisies.
-3. **Nouveaux outils** : armatures transversales, poutre continue, descente de charges, intégration des pivots.
+3. **Nouveaux outils** : armatures transversales, poutre continue, descente de charges. Les pivots sont intégrés (`web/pivots/`, hors ligne).
 4. **Calculs partagés** : extraire les formules EC2 dans un module JS commun (`web/lib/ec2.js`) testé automatiquement contre les exercices du cours.
 5. **Diffusion** : Release GitHub par version, puis éventuellement F-Droid ou Play Store.
 6. **Site** : déploiement automatique de `web/` vers cPanel (FTP) depuis GitHub Actions.

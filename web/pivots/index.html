@@ -1,0 +1,1031 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="favicon.png" type="image/png">
+<title>Les trois pivots · ELU · Béton armé</title>
+<meta name="description" content="Découvrir de manière interactive les trois pivots A, B et C et les domaines de déformation d'une section en béton armé à l'ELU (Eurocode 2).">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Lato:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Thème : feuille de plan (identique à mhenni.tn et aux calculettes) */
+:root{
+  --paper:#F2F4F3; --sheet:#FBFCFB; --ink:#16202B; --muted:#56616C;
+  --line:#CBD3D9; --grid:rgba(31,79,160,.07); --accent:#1F4FA0; --accent-ink:#FFFFFF; --rebar:#B5552C;
+  --concrete:#DDE2E5; --steel:#1B2A38; --ok:#2E7D4F; --warn:#A8620A; --bad:#B3261E;
+  --ok-bg:#E5F2EA; --warn-bg:#FBF0DC; --bad-bg:#FBE7E5;
+  --f-display:"Barlow Condensed","Arial Narrow",Arial,sans-serif;
+  --f-body:"Lato",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --paper:#0D1622; --sheet:#121D2B; --ink:#E4EAF0; --muted:#97A5B4;
+  --line:#2A3A4E; --grid:rgba(120,165,235,.07); --accent:#7FA8EE; --accent-ink:#0D1622; --rebar:#E08A5F;
+  --concrete:#2B3A4C; --steel:#E4EAF0; --ok:#6CC992; --warn:#E8B14F; --bad:#F08A80;
+  --ok-bg:#16301F; --warn-bg:#33270F; --bad-bg:#3A1A18; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --paper:#0D1622; --sheet:#121D2B; --ink:#E4EAF0; --muted:#97A5B4;
+  --line:#2A3A4E; --grid:rgba(120,165,235,.07); --accent:#7FA8EE; --accent-ink:#0D1622; --rebar:#E08A5F;
+  --concrete:#2B3A4C; --steel:#E4EAF0; --ok:#6CC992; --warn:#E8B14F; --bad:#F08A80;
+  --ok-bg:#16301F; --warn-bg:#33270F; --bad-bg:#3A1A18; color-scheme:dark}
+
+*{box-sizing:border-box}
+body{
+  margin:0;
+  background-color:var(--paper);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:24px 24px;
+  color:var(--ink); font-family:var(--f-body); font-size:16px; line-height:1.6;
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));
+  padding-block:clamp(20px,4vw,48px);
+}
+a{color:var(--accent); text-underline-offset:3px}
+:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+.wrap{max-width:1180px; margin:0 auto; display:flex; flex-direction:column; gap:clamp(24px,4vw,40px)}
+
+.sheet{background:var(--sheet); border:1.5px solid var(--ink); position:relative}
+.sheet::before{content:""; position:absolute; inset:6px; border:1px solid var(--line); pointer-events:none}
+.head{display:grid; grid-template-columns:auto 1fr; gap:clamp(16px,3vw,32px); align-items:center; padding:clamp(20px,4vw,36px)}
+.avatar{width:clamp(72px,10vw,104px); aspect-ratio:1; border-radius:50%; border:2px solid var(--ink); overflow:hidden; background:var(--paper); outline:1px dashed var(--accent); outline-offset:5px; display:grid; place-items:center}
+.avatar img{width:100%; height:100%; object-fit:cover; display:block}
+.avatar .mono{font-family:var(--f-display); font-weight:700; font-size:clamp(28px,4vw,40px); color:var(--accent)}
+.head-text{display:flex; flex-direction:column; gap:6px; min-width:0}
+.back{font-family:var(--f-mono); font-size:12px; color:var(--muted); text-decoration:none; width:max-content}
+.back:hover{color:var(--accent)}
+.backs{display:flex; flex-wrap:wrap; gap:4px 18px}
+h1{font-family:var(--f-display); font-weight:700; font-size:clamp(40px,7vw,76px); line-height:.92; margin:0; text-transform:uppercase}
+h1 span{color:var(--accent)}
+.lede{margin:0; color:var(--muted); max-width:64ch}
+.cartouche{border-top:1.5px solid var(--ink); display:grid; grid-template-columns:repeat(4,1fr)}
+.cell{padding:10px 16px; border-right:1px solid var(--line); min-width:0}
+.cell:last-child{border-right:0}
+.cell dt{font-family:var(--f-mono); font-size:10.5px; letter-spacing:.12em; text-transform:uppercase; color:var(--muted)}
+.cell dd{margin:2px 0 0; font-family:var(--f-display); font-size:19px; font-weight:600; line-height:1.2}
+
+.main{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:24px; align-items:start}
+.main > [aria-labelledby="h-scene"]{grid-column:1 / -1}
+.main > [aria-labelledby="h-laws"]{grid-column:1 / -1}
+body > .panel, .wrap > .panel{width:100%}
+#form{grid-column:auto}
+#h-laws{}
+.wrap > section[aria-labelledby="h-laws"], .wrap > section.panel{width:100%}
+.panel{background:var(--sheet); border:1.5px solid var(--ink); min-width:0}
+.panel-title{display:flex; justify-content:space-between; align-items:baseline; gap:12px; padding:12px 18px; border-bottom:1.5px solid var(--ink)}
+.panel-title h2{font-family:var(--f-display); font-size:24px; font-weight:600; text-transform:uppercase; margin:0; line-height:1}
+.panel-title .ref{font-family:var(--f-mono); font-size:12px; color:var(--rebar)}
+
+/* Scène 3D */
+.toolbar{display:flex; flex-wrap:wrap; gap:10px 14px; align-items:center; justify-content:space-between; padding:10px 18px; border-bottom:1px solid var(--line)}
+.seg{display:flex; border:1.5px solid var(--ink); width:max-content; max-width:100%}
+.seg button{font:500 13px var(--f-mono); padding:7px 14px; border:0; background:var(--sheet); color:var(--ink); cursor:pointer}
+.seg button+button{border-left:1.5px solid var(--ink)}
+.seg button[aria-pressed="true"]{background:var(--ink); color:var(--sheet)}
+.seg.pivots button{font:700 16px var(--f-display); letter-spacing:.04em; padding:5px 16px}
+.stage{position:relative; aspect-ratio:4/3; min-height:360px; max-height:620px; width:100%; border-bottom:1px solid var(--line); overflow:hidden;
+  background-color:var(--sheet);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:24px 24px}
+.stage canvas{display:block; width:100%; height:100%; touch-action:none}
+.stage .labels{position:absolute; inset:0; pointer-events:none}
+.stage .hud{position:absolute; left:12px; top:10px; font:11px var(--f-mono); color:var(--muted); pointer-events:none; max-width:70%}
+.stage .views{position:absolute; right:10px; top:10px; display:flex; flex-direction:column; gap:6px}
+.stage .views .btn{padding:5px 10px; font-size:12px}
+.stage.grab canvas{cursor:grab}
+.stage.dragging canvas{cursor:grabbing}
+.lbl{font:500 12px var(--f-mono); color:var(--ink); background:var(--sheet); border:1px solid var(--line); padding:1px 6px; white-space:nowrap; line-height:1.5}
+.lbl.piv{font:700 16px var(--f-display); border:1.5px solid var(--muted); color:var(--muted); padding:0 7px}
+.lbl.piv.on{border-color:var(--ink); background:var(--ink); color:var(--sheet)}
+.lbl.comp{color:var(--accent); border-color:var(--accent)}
+.lbl.tens{color:var(--rebar); border-color:var(--rebar)}
+.lbl.na{border-style:dashed; color:var(--muted)}
+.stage.nolabels .lbl:not(.piv){visibility:hidden}  /* on garde les lettres A, B, C */
+
+/* Barre des domaines + curseur */
+.domains{padding:12px 18px 6px}
+.dom-piv{display:grid; grid-template-columns:2fr 3fr 1fr; font:700 13px var(--f-display); letter-spacing:.08em; text-transform:uppercase; color:var(--muted)}
+.dom-piv span{border-bottom:1.5px solid var(--line); padding-bottom:2px; text-align:center}
+.dom-piv span.on{color:var(--ink); border-bottom-color:var(--ink)}
+.dom-bar{position:relative; display:grid; grid-template-columns:repeat(6,1fr); border:1.5px solid var(--ink); margin-top:6px}
+.dom-bar button{font:500 13px var(--f-mono); padding:6px 0; border:0; background:var(--sheet); color:var(--ink); cursor:pointer}
+.dom-bar button+button{border-left:1px solid var(--line)}
+.dom-bar button.on{background:var(--ink); color:var(--sheet)}
+.dom-lim{position:relative; height:18px; font:10.5px var(--f-mono); color:var(--muted)}
+.dom-lim span{position:absolute; top:2px; transform:translateX(-50%); white-space:nowrap}
+.slider{padding:2px 18px 14px; display:flex; flex-direction:column; gap:4px}
+.slider label{font-family:var(--f-mono); font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:var(--muted)}
+input[type=range]{width:100%; accent-color:var(--accent)}
+.row{display:flex; flex-wrap:wrap; gap:8px; align-items:center}
+.btn{font:500 13px var(--f-mono); padding:8px 14px; border:1.5px solid var(--ink); background:var(--sheet); color:var(--ink); cursor:pointer}
+.btn:hover{background:var(--ink); color:var(--sheet)}
+.check{display:flex; align-items:center; gap:6px; font-size:13.5px}
+
+/* Lecture */
+.result{position:sticky; top:calc(env(safe-area-inset-top,0px) + 16px)}
+.verdict{display:flex; align-items:center; gap:10px; padding:10px 18px; border-bottom:1px solid var(--line); font-size:14px; flex-wrap:wrap}
+.verdict h3{font-family:var(--f-display); font-size:22px; font-weight:600; margin:0; line-height:1.1; text-transform:uppercase}
+.chip{font:500 11.5px var(--f-mono); letter-spacing:.06em; text-transform:uppercase; padding:3px 9px; border:1px solid currentColor; white-space:nowrap}
+.chip.ok{color:var(--ok); background:var(--ok-bg)}
+.chip.warn{color:var(--warn); background:var(--warn-bg)}
+.chip.bad{color:var(--bad); background:var(--bad-bg)}
+.chip.info{color:var(--accent)}
+.explain{padding:12px 18px; border-bottom:1px solid var(--line); font-size:14.5px; display:flex; flex-direction:column; gap:8px}
+.explain p{margin:0}
+.explain .sol{font-family:var(--f-mono); font-size:12.5px; color:var(--rebar)}
+.answer{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); border-bottom:1px solid var(--line)}
+.answer > div{padding:10px 18px; border-bottom:1px solid var(--line); min-width:0; display:flex; flex-direction:column; gap:1px}
+.answer > div:nth-child(odd){border-right:1px solid var(--line)}
+.answer > div:nth-last-child(-n+2){border-bottom:0}
+.answer .k{font-family:var(--f-mono); font-size:10.5px; letter-spacing:.12em; text-transform:uppercase; color:var(--muted)}
+.answer .v{font-family:var(--f-display); font-size:clamp(22px,2.6vw,28px); font-weight:700; line-height:1.05; color:var(--accent)}
+.answer .v.t{color:var(--rebar)}
+.answer .s{font-family:var(--f-mono); font-size:11.5px; color:var(--muted)}
+.warnings{list-style:none; margin:0; padding:12px 18px; display:flex; flex-direction:column; gap:8px}
+.warnings li{display:grid; grid-template-columns:auto 1fr; gap:10px; font-size:14px; line-height:1.45}
+.warnings li::before{content:"i"; font:700 12px var(--f-mono); width:20px; height:20px; display:grid; place-items:center; border:1.5px solid var(--accent); color:var(--accent); margin-top:1px}
+.warnings li.warn::before{content:"!"; border-color:var(--warn); color:var(--warn)}
+.nowrap{white-space:nowrap; display:inline-block}
+
+/* Paramètres */
+fieldset{border:0; border-bottom:1px solid var(--line); margin:0; padding:14px 18px 18px; display:grid; grid-template-columns:1fr 1fr; gap:12px 14px}
+fieldset:last-of-type{border-bottom:0}
+legend{font-family:var(--f-mono); font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:var(--rebar); padding:14px 0 0; float:left; width:100%; grid-column:1/-1}
+.field{display:flex; flex-direction:column; gap:4px; min-width:0}
+.field.full{grid-column:1/-1}
+.field label{font-size:13.5px; line-height:1.3}
+.in{display:flex; align-items:stretch; border:1.5px solid var(--line); background:var(--paper)}
+.in:focus-within{border-color:var(--accent)}
+.in input,.in select{flex:1; min-width:0; border:0; background:transparent; color:var(--ink); font:500 15px var(--f-mono); padding:8px 10px; font-variant-numeric:tabular-nums}
+.in input:focus,.in select:focus{outline:none}
+.in .u{font-family:var(--f-mono); font-size:12px; color:var(--muted); padding:0 10px; display:flex; align-items:center; border-left:1px solid var(--line); white-space:nowrap}
+.in.invalid{border-color:var(--bad)}
+.hint{grid-column:1/-1; font-size:12.5px; color:var(--muted); margin:0}
+
+/* Rappel du cours */
+.table-wrap{overflow-x:auto}
+table{width:100%; border-collapse:collapse; font-size:14.5px}
+th,td{text-align:left; padding:8px 18px; border-bottom:1px solid var(--line); vertical-align:top}
+th{font-family:var(--f-mono); font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); font-weight:500}
+td.f{font-family:var(--f-mono); font-size:13px; color:var(--muted)}
+td.v{font-family:var(--f-mono); font-size:13.5px; white-space:nowrap; font-variant-numeric:tabular-nums}
+td.v b{color:var(--accent); font-weight:600}
+td.p{font:700 20px var(--f-display)}
+tr.sec td{font-family:var(--f-mono); font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:var(--rebar); padding-top:18px; border-bottom:1.5px solid var(--ink)}
+.help{padding:14px 18px 18px; display:flex; flex-direction:column; gap:10px; font-size:14.5px}
+.help ul{margin:0; padding-left:18px; display:flex; flex-direction:column; gap:4px}
+.help p{margin:0}
+
+.laws{display:grid; grid-template-columns:1fr 1fr}
+.laws > figure{margin:0; padding:10px 14px 12px; min-width:0; display:flex; flex-direction:column; gap:4px}
+.laws > figure + figure{border-left:1px solid var(--line)}
+.laws figcaption{font:11px var(--f-mono); letter-spacing:.1em; text-transform:uppercase; color:var(--muted)}
+.laws svg{display:block; width:100%; height:auto}
+.laws .cap{font-size:13.5px; margin:0}
+.laws[hidden]{display:none}
+.btn.small{padding:4px 10px; font-size:12px}
+.answer > div[hidden]{display:none}
+svg text{font-family:var(--f-mono); font-size:11px}
+.svg-ink{stroke:var(--ink)} .svg-fill-ink{fill:var(--ink)} .svg-muted{fill:var(--muted)} .svg-grid{stroke:var(--line)}
+.svg-comp{stroke:var(--accent)} .svg-fill-comp{fill:var(--accent)} .svg-tens{stroke:var(--rebar)} .svg-fill-tens{fill:var(--rebar)}
+.nogl{padding:24px 18px; font-size:14.5px; color:var(--bad)}
+
+footer{font-family:var(--f-mono); font-size:12px; color:var(--muted); display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px; border-top:1px solid var(--line); padding-top:14px}
+
+@media (max-width:960px){ .main,.two{grid-template-columns:1fr} .result{position:static} }
+@media (max-width:640px){ .laws{grid-template-columns:1fr} .laws > figure + figure{border-left:0; border-top:1px solid var(--line)} }
+@media (max-width:560px){
+  .cartouche{grid-template-columns:1fr 1fr}
+  .cell:nth-child(2){border-right:0}
+  .cell:nth-child(-n+2){border-bottom:1px solid var(--line)}
+  fieldset{grid-template-columns:1fr}
+  .head{grid-template-columns:1fr}
+  .stage{aspect-ratio:3/4}
+  th,td{padding:8px 12px}
+}
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<main class="wrap">
+
+  <header class="sheet">
+    <div class="head">
+      <div class="avatar"><img src="Id_Habib.png" alt="Habib Mhenni" width="104" height="104"
+        onerror="if(!this.dataset.f){this.dataset.f=1;this.src='https://www.mhenni.tn/Id_Habib.png'}else{this.replaceWith(Object.assign(document.createElement('span'),{className:'mono',textContent:'HM'}))}"></div>
+      <div class="head-text">
+        <div class="backs">
+          <a class="back" href="https://www.mhenni.tn/">← mhenni.tn</a>
+          <a class="back" href="https://calculette.mhenni.tn/">Calculettes</a>
+          <a class="back" href="https://cours.mhenni.tn/">Espace cours</a>
+        </div>
+        <h1>Les trois <span>pivots</span></h1>
+        <p class="lede">À l'ELU, la section reste plane après déformation. Son diagramme des déformations passe toujours par l'un des trois pivots A, B ou C. Faites-le pivoter et observez ce qui se passe dans le béton et dans les aciers.</p>
+      </div>
+    </div>
+    <dl class="cartouche">
+      <div class="cell"><dt>Norme</dt><dd>EN 1992-1-1</dd></div>
+      <div class="cell"><dt>État limite</dt><dd>ELU · section plane</dd></div>
+      <div class="cell"><dt>Notions</dt><dd>Pivots A · B · C · domaines</dd></div>
+      <div class="cell"><dt>Outil</dt><dd>BA-P1 · ébauche · 2026</dd></div>
+    </dl>
+  </header>
+
+  <div class="main">
+    <section class="panel" aria-labelledby="h-scene">
+      <div class="panel-title"><h2 id="h-scene">Section déformée</h2><span class="ref">P.1</span></div>
+      <div class="toolbar">
+        <div class="seg pivots" role="group" aria-label="Pivot actif">
+          <button type="button" data-piv="A" aria-pressed="true">Pivot A</button>
+          <button type="button" data-piv="B" aria-pressed="false">Pivot B</button>
+          <button type="button" data-piv="C" aria-pressed="false">Pivot C</button>
+        </div>
+        <div class="row">
+          <button type="button" class="btn" id="play">▶ Parcourir</button>
+          <label class="check"><input type="checkbox" id="fan" checked> Frontières</label>
+          <label class="check"><input type="checkbox" id="sig" checked> Contraintes</label>
+          <label class="check"><input type="checkbox" id="res" checked> Résultantes</label>
+          <label class="check"><input type="checkbox" id="lbls" checked> Étiquettes</label>
+        </div>
+      </div>
+      <div class="stage grab" id="stage">
+        <div class="views">
+          <button type="button" class="btn" id="v3d">Vue 3D</button>
+          <button type="button" class="btn" id="vside">Vue de côté</button>
+        </div>
+        <div class="hud" id="hud">Glisser la poignée ● pour faire pivoter · faire tourner la vue avec la souris ou le doigt<br>Échelle commune des déformations : ε<sub>ud</sub> est représenté à sa valeur réelle</div>
+      </div>
+      <div class="domains">
+        <div class="dom-piv" id="dompiv"><span data-p="A">Pivot A</span><span data-p="B">Pivot B</span><span data-p="C">Pivot C</span></div>
+        <div class="dom-bar" id="dombar" role="group" aria-label="Domaines de déformation">
+          <button type="button" data-t="0.5">1</button>
+          <button type="button" data-t="1.5">2</button>
+          <button type="button" data-t="2.5">3</button>
+          <button type="button" data-t="3.5">4</button>
+          <button type="button" data-t="4.5">4a</button>
+          <button type="button" data-t="5.5">5</button>
+        </div>
+        <div class="dom-lim" id="domlim"></div>
+      </div>
+      <div class="slider">
+        <label for="t">Position du diagramme · de la traction simple à la compression simple</label>
+        <input type="range" id="t" min="0" max="6" step="0.001" value="1.5">
+      </div>
+    </section>
+
+    <section class="panel result" aria-live="polite" aria-labelledby="h-read">
+      <div class="panel-title"><h2 id="h-read">Lecture</h2><span class="ref">P.2</span></div>
+      <div id="read-content">
+      <div class="verdict" id="verdict"></div>
+      <div class="explain" id="explain"></div>
+      <div class="answer" id="answer"></div>
+      <ul class="warnings" id="hints"></ul>
+      </div>
+    </section>
+
+
+    <form class="panel" id="form" autocomplete="off" onsubmit="return false">
+      <div class="panel-title"><h2>Hypothèses</h2><span class="ref">P.3</span></div>
+      <div id="form-content">
+      <fieldset>
+        <legend>Aciers</legend>
+        <div class="field"><label for="fyk">Nuance</label><div class="in"><select id="fyk"><option value="400">B400 (S400)</option><option value="500" selected>B500 (S500)</option></select></div></div>
+        <div class="field"><label for="gs">γ<sub>s</sub></label><div class="in"><input id="gs" type="number" inputmode="decimal" min="1" max="2" step="0.05" value="1.15"></div></div>
+        <div class="field"><label for="eud">Allongement limite ε<sub>ud</sub></label><div class="in"><input id="eud" type="number" inputmode="decimal" min="3" max="50" step="0.5" value="45"><span class="u">‰</span></div></div>
+        <div class="field"><label for="dh">Rapport d / h</label><div class="in"><input id="dh" type="number" inputmode="decimal" min="0.7" max="0.97" step="0.01" value="0.9"></div></div>
+        <p class="hint">ε<sub>ud</sub> = 0,9 ε<sub>uk</sub> = 45 ‰ pour un B500B (ε<sub>uk</sub> = 50 ‰). Sur le schéma 3D, ε_ud est représenté à l’échelle ; les raccourcissements sont donc visuellement plus petits.</p>
+      </fieldset>
+      <fieldset>
+        <legend>Béton (f<sub>ck</sub> ≤ 50 MPa)</legend>
+        <div class="field"><label>ε<sub>cu2</sub> (pivot B)</label><div class="in"><input type="text" value="3,5" disabled><span class="u">‰</span></div></div>
+        <div class="field"><label>ε<sub>c2</sub> (pivot C)</label><div class="in"><input type="text" value="2,0" disabled><span class="u">‰</span></div></div>
+        <p class="hint">Diagramme parabole-rectangle. Le pivot C est à (1 − ε<sub>c2</sub>/ε<sub>cu2</sub>) h = 3h/7 de la fibre la plus comprimée.</p>
+      </fieldset>
+      </div>
+    </form>
+  </div>
+
+  <section class="panel" aria-labelledby="h-laws">
+    <div class="panel-title"><h2 id="h-laws">Lois de comportement</h2><span class="row"><button type="button" class="btn small" id="laws-toggle" aria-expanded="true" aria-controls="laws">Masquer</button><span class="ref">P.4</span></span></div>
+    <div class="laws" id="laws">
+      <figure><figcaption>Béton · parabole-rectangle</figcaption><svg id="law-c" viewBox="0 0 360 215" role="img" aria-label="Loi parabole-rectangle du béton avec le point de fonctionnement"></svg><p class="cap" id="cap-c"></p></figure>
+      <figure><figcaption>Acier · bilinéaire à palier horizontal</figcaption><svg id="law-s" viewBox="0 0 360 215" role="img" aria-label="Loi bilinéaire de l'acier avec le point de fonctionnement"></svg><p class="cap" id="cap-s"></p></figure>
+    </div>
+  </section>
+
+    <section class="panel">
+      <div class="panel-title"><h2>Rappel du cours</h2><span class="ref">P.5</span></div>
+      <div id="course-content">
+      <div class="table-wrap"><table>
+        <thead><tr><th>Pivot</th><th>Position</th><th>Déformation imposée</th><th>Domaines</th></tr></thead>
+        <tbody>
+          <tr><td class="p">A</td><td>Aciers tendus, à y = d</td><td class="v">ε<sub>s</sub> = ε<sub>ud</sub> = <b id="r-eud">45 ‰</b></td><td class="v">1 · 2</td></tr>
+          <tr><td class="p">B</td><td>Fibre la plus comprimée, y = 0</td><td class="v">ε<sub>c</sub> = ε<sub>cu2</sub> = <b>3,5 ‰</b></td><td class="v">3 · 4 · 4a</td></tr>
+          <tr><td class="p">C</td><td>y = 3h/7</td><td class="v">ε<sub>c</sub> = ε<sub>c2</sub> = <b>2 ‰</b></td><td class="v">5</td></tr>
+          <tr class="sec"><td colspan="4">Frontières en α<sub>u</sub> = x / d</td></tr>
+          <tr><td class="v">2 | 3</td><td>Les deux matériaux à leur limite</td><td class="f">α<sub>AB</sub> = ε<sub>cu2</sub> / (ε<sub>cu2</sub> + ε<sub>ud</sub>)</td><td class="v"><b id="r-aab">—</b></td></tr>
+          <tr><td class="v">3 | 4</td><td>Aciers juste plastifiés</td><td class="f">α<sub>lim</sub> = ε<sub>cu2</sub> / (ε<sub>cu2</sub> + ε<sub>yd</sub>)</td><td class="v"><b id="r-alim">—</b></td></tr>
+          <tr><td class="v">4 | 4a</td><td>Axe neutre au niveau des aciers</td><td class="f">x = d</td><td class="v"><b>1</b></td></tr>
+          <tr><td class="v">4a | 5</td><td>Axe neutre sur la fibre inférieure</td><td class="f">x = h</td><td class="v"><b id="r-ah">—</b></td></tr>
+        </tbody>
+      </table></div>
+      <div class="help">
+        <ul>
+          <li>Convention : raccourcissements (compression) à droite, en bleu ; allongements (traction) à gauche, en orange. Le diagramme 3D respecte la même échelle pour ε_ud et les raccourcissements.</li>
+          <li>Résultante du béton : F<sub>c</sub> = ψ · b · x<sub>c</sub> · f<sub>cd</sub>, appliquée à δ<sub>G</sub> x<sub>c</sub> de la fibre supérieure (x<sub>c</sub> = min(x ; h)). Au pivot B, ψ = 0,810 et δ<sub>G</sub> = 0,416. Bras de levier z = d − δ<sub>G</sub> x<sub>c</sub>.</li>
+          <li>Béton tendu négligé. Aciers : diagramme bilinéaire à palier horizontal, E<sub>s</sub> = 200 GPa, ε<sub>yd</sub> = f<sub>yd</sub> / E<sub>s</sub>.</li>
+          <li>Voir aussi la <a href="https://calculette.mhenni.tn/poutre/">calculette poutre</a> (domaines 2 et 3) et la <a href="https://calculette.mhenni.tn/poteau/">calculette poteau</a> (domaine 5).</li>
+        </ul>
+      </div>
+      </div>
+    </section>
+
+  <footer>
+    <span>🄯 2025–2026 Habib Mhenni · ISET de Nabeul · CC BY-SA</span>
+    <span><a href="https://calculette.mhenni.tn/pivots/">calculette.mhenni.tn/pivots</a></span>
+  </footer>
+</main>
+
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { CSS2DRenderer, CSS2DObject } from "three/addons/renderers/CSS2DRenderer.js";
+
+const $ = (id) => document.getElementById(id);
+const fr = (x, n = 2) => Number.isFinite(x) ? x.toLocaleString("fr-FR", { minimumFractionDigits: n, maximumFractionDigits: n }) : "—";
+const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+
+/* ================= Modèle : diagramme des déformations ================= */
+// y mesuré depuis la fibre supérieure (0) vers la fibre inférieure (h = 1).
+// e(y) en ‰, raccourcissement positif. Le paramètre t ∈ [0 ; 6] parcourt les domaines 1, 2, 3, 4, 4a, 5.
+const ECU = 3.5, EC2 = 2, ES = 200000;
+const P = { fyk: 500, gs: 1.15, eud: 45, dh: 0.9 };
+const EUD_VIS = () => P.eud;   // allongement dessiné à l’échelle réelle de ε_ud
+const RANGE = { A: [0, 2], B: [2, 5], C: [5, 6] };
+const HANDLE_Y = { A: 0, B: 1, C: 1 };
+
+function derived() {
+  const fyd = P.fyk / P.gs, eyd = fyd / ES * 1000, d = P.dh, yC = 1 - EC2 / ECU;
+  return { fyd, eyd, d, yC, aAB: ECU / (ECU + P.eud), aLim: ECU / (ECU + eyd), aH: 1 / d };
+}
+
+function state(t, eud = P.eud) {
+  const D = derived(), { d, eyd, yC } = D;
+  t = Math.min(6, Math.max(0, t));
+  const seg = Math.min(5, Math.floor(t)), f = t - seg;
+  let eTop, k, dom, piv;
+  if (seg === 0)      { eTop = -eud + f * eud; k = (eTop + eud) / d; dom = "1"; piv = "A"; }
+  else if (seg === 1) { eTop = f * ECU; k = (eTop + eud) / d; dom = "2"; piv = "A"; }
+  else if (seg === 2) { const es = eud - f * (eud - eyd); eTop = ECU; k = (ECU + es) / d; dom = "3"; piv = "B"; }
+  else if (seg === 3) { const es = eyd * (1 - f); eTop = ECU; k = (ECU + es) / d; dom = "4"; piv = "B"; }
+  else if (seg === 4) { const x = d + f * (1 - d); eTop = ECU; k = ECU / x; dom = "4a"; piv = "B"; }
+  else                { const eb = f * EC2; k = (EC2 - eb) / (1 - yC); eTop = EC2 + k * yC; dom = "5"; piv = "C"; }
+  const e = (y) => eTop - k * y;
+  const x = k > 1e-9 ? eTop / k : (eTop > 0 ? Infinity : -Infinity);
+  return { t, eTop, k, e, dom, piv, D, eBot: e(1), es: -e(d), x };
+}
+
+const dstate = (t) => state(t, EUD_VIS());   // état dessiné : mêmes domaines, allongements réduits
+function invert(piv, value) {
+  // valeur de ε à la poignée → t, par dichotomie (fonction croissante sur chaque pivot)
+  const y = HANDLE_Y[piv];
+  let [lo, hi] = RANGE[piv];
+  if (piv !== "C") hi -= 1e-4;
+  const g = (t) => dstate(t).e(y);
+  if (value <= g(lo)) return lo;
+  if (value >= g(hi)) return hi;
+  for (let i = 0; i < 50; i++) { const m = (lo + hi) / 2; if (g(m) < value) lo = m; else hi = m; }
+  return (lo + hi) / 2;
+}
+
+/* ================= Textes pédagogiques ================= */
+function explain(S) {
+  const { D, dom, eTop, es } = S;
+  const a = (v) => fr(v, 3);
+  switch (dom) {
+    case "1": return { title: "Domaine 1", chip: ["warn", "Section tendue"], sol: "Traction simple ou traction excentrée (petite excentricité)",
+      p: ["Toute la section s'allonge. L'axe neutre est hors de la section, au-dessus.",
+          `Les aciers sont à leur allongement limite ε<sub>ud</sub> = ${fr(P.eud, 1)} ‰. Le béton tendu est négligé : seuls les aciers reprennent l'effort.`,
+          eTop > -0.05 * P.eud ? "La fibre supérieure arrive à 0 ‰ : on quitte la traction pure, la section va commencer à fléchir." : "Diagramme vertical en début de domaine : c'est la traction simple."] };
+    case "2": return { title: "Domaine 2" + (eTop <= EC2 ? "a" : "b"), chip: ["warn", "Béton sous-exploité"], sol: "Flexion simple ou composée, section faiblement armée",
+      p: ["Le diagramme tourne autour de A. Les aciers restent à ε<sub>ud</sub> et σ<sub>s</sub> = f<sub>yd</sub>.",
+          eTop <= EC2 ? `Sous-domaine 2a : ε<sub>c</sub> = ${fr(eTop)} ‰ ≤ 2 ‰. Le béton reste sur la branche parabolique et n'atteint pas f<sub>cd</sub>.`
+                      : `Sous-domaine 2b : 2 ‰ < ε<sub>c</sub> = ${fr(eTop)} ‰ < 3,5 ‰. Le haut de la section atteint le palier f<sub>cd</sub>.`,
+          `Le domaine se termine quand le béton atteint 3,5 ‰ : α<sub>u</sub> = α<sub>AB</sub> = ${a(D.aAB)}.`] };
+    case "3": return { title: "Domaine 3", chip: ["ok", "Domaine visé"], sol: "Flexion simple ou composée, section bien dimensionnée",
+      p: ["Le béton atteint son raccourcissement ultime ε<sub>cu2</sub> = 3,5 ‰. Le diagramme tourne autour de B.",
+          `Les aciers sont plastifiés : ε<sub>yd</sub> = ${fr(D.eyd)} ‰ ≤ ε<sub>s</sub> = ${fr(es)} ‰. Leur contrainte vaut f<sub>yd</sub> = ${fr(D.fyd, 0)} MPa.`,
+          "Les deux matériaux travaillent au mieux. La rupture est ductile : la poutre fissure et se déforme avant de rompre."] };
+    case "4": return { title: "Domaine 4", chip: ["bad", "À éviter en flexion simple"], sol: "Flexion composée, ou flexion simple surarmée",
+      p: [`Les aciers ne sont plus plastifiés : ε<sub>s</sub> = ${fr(es)} ‰ < ε<sub>yd</sub> = ${fr(D.eyd)} ‰, donc σ<sub>s</sub> = E<sub>s</sub> ε<sub>s</sub> < f<sub>yd</sub>.`,
+          "L'acier est mal utilisé. La rupture vient de l'écrasement du béton : brutale, sans prévenir.",
+          `En flexion simple, on reste sous α<sub>lim</sub> = ${a(D.aLim)} : on ajoute des aciers comprimés ou on augmente la hauteur.`] };
+    case "4a": return { title: "Domaine 4a", chip: ["warn", "Aciers comprimés"], sol: "Flexion composée avec forte compression",
+      p: ["L'axe neutre est descendu entre les aciers et la fibre inférieure (d < x < h).",
+          `Les aciers sont maintenant raccourcis : ε<sub>s</sub> = ${fr(-es)} ‰ en compression. Seule une mince bande de béton sous les aciers est tendue.`,
+          "Le domaine se termine quand l'axe neutre atteint la fibre inférieure (x = h)."] };
+    default: return { title: "Domaine 5", chip: ["ok", "Section comprimée"], sol: "Compression simple ou composée (poteaux)",
+      p: ["Toute la section est comprimée. Le diagramme tourne autour de C, situé à 3h/7 de la fibre la plus comprimée.",
+          "Au niveau de C, le raccourcissement reste égal à ε<sub>c2</sub> = 2 ‰. La fibre la plus comprimée passe de 3,5 ‰ à 2 ‰.",
+          S.t > 5.97 ? "Diagramme vertical : compression simple, ε = 2 ‰ partout. C'est l'hypothèse de la calculette poteau." : "Quand le diagramme devient vertical, on arrive à la compression simple."] };
+  }
+}
+
+function resultant(S) {
+  // béton comprimé de la fibre sup. à xc = min(x ; h) : ψ = ∫σ/fcd dy / xc, position yG = δG · xc
+  const xc = S.eTop > 0 ? Math.min(1, S.k > 1e-9 ? S.x : 1) : 0;
+  if (xc <= 1e-6) return { psi: 0, dG: 0, yG: 0, xc: 0, z: 0 };
+  let A = 0, Mo = 0; const n = 400;
+  for (let i = 0; i < n; i++) { const y = (i + 0.5) / n * xc, r = concreteRatio(S.e(y)); A += r; Mo += r * y; }
+  A *= xc / n; Mo *= xc / n;
+  if (A < 1e-9) return { psi: 0, dG: 0, yG: 0, xc, z: 0 };
+  const yG = Mo / A;
+  return { psi: A / xc, dG: yG / xc, yG, xc, z: S.D.d - yG };
+}
+function concreteRatio(e) { return e <= 0 ? 0 : e >= EC2 ? 1 : 1 - Math.pow(1 - e / EC2, 2); }
+
+/* ================= Scène three.js ================= */
+const stage = $("stage");
+let renderer;
+try {
+  const LITE = !!window.Capacitor || matchMedia('(max-width:720px)').matches;
+  renderer = new THREE.WebGLRenderer({ antialias: !LITE, alpha: true, powerPreference: 'low-power' });
+} catch (err) {
+  stage.innerHTML = '<p class="nogl">WebGL n\'est pas disponible sur cet appareil : la vue 3D ne peut pas s\'afficher. La lecture des grandeurs reste disponible.</p>';
+}
+const B = 0.5, H = 1, L = 1;           // largeur, hauteur, longueur du tronçon (h = 1)
+const X0 = -B / 2 - 0.004;               // plan de la face latérale où l'on dessine le diagramme
+const Y = (y) => H / 2 - y * H;          // y depuis la fibre sup. → coordonnée monde
+let s = 0.85 / (P.eud + ECU);            // échelle commune : ε_ud est représenté sans réduction
+const Z = (e) => s * e;                  // raccourcissements à droite (z > 0), allongements à gauche
+const SW = 0.28;                         // largeur du diagramme des contraintes pour f_cd ou f_yd
+const Z0 = () => s * ECU + 0.3;          // ligne de référence du diagramme des contraintes
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(35, 4 / 3, 0.05, 50);
+let controls, labelRenderer;
+const M = {};   // matériaux
+const O = {};   // objets
+
+function mat(kind, opts) { return kind === "line" ? new THREE.LineBasicMaterial(opts) : kind === "dash" ? new THREE.LineDashedMaterial(opts) : new THREE.MeshLambertMaterial(opts); }
+function rod(r, material) { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 1, 14), material); scene.add(m); return m; }
+const UP = new THREE.Vector3(0, 1, 0);
+function setRod(m, a, b) {
+  const d = new THREE.Vector3().subVectors(b, a), len = d.length();
+  m.visible = len > 1e-6; if (!m.visible) return;
+  m.position.copy(a).addScaledVector(d, 0.5);
+  m.scale.set(1, len, 1);
+  m.quaternion.setFromUnitVectors(UP, d.multiplyScalar(1 / len));
+}
+function quad(material) {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(12), 3));
+  g.setIndex([0, 1, 2, 0, 2, 3]);
+  const m = new THREE.Mesh(g, material); scene.add(m); return m;
+}
+function setQuad(m, pts) {
+  const a = m.geometry.attributes.position;
+  pts.forEach((p, i) => a.setXYZ(i, p[0], p[1], p[2]));
+  a.needsUpdate = true; m.geometry.computeBoundingSphere();
+}
+function polyline(n, material) {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+  const l = new THREE.Line(g, material); scene.add(l); return l;
+}
+function setLine(l, pts) {
+  const a = l.geometry.attributes.position;
+  pts.forEach((p, i) => a.setXYZ(i, p[0], p[1], p[2]));
+  a.needsUpdate = true; l.geometry.computeBoundingSphere();
+  if (l.material.isLineDashedMaterial) l.computeLineDistances();
+}
+function label(cls, cx = 0.5, cy = 0.5) {
+  const el = document.createElement("div"); el.className = "lbl " + cls;
+  const o = new CSS2DObject(el); o.center.set(cx, cy); scene.add(o); return o;
+}
+
+function build() {
+  M.concrete = mat("mesh", { transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide });
+  M.edge = mat("line", {});
+  M.comp = mat("mesh", { transparent: true, opacity: 0.22, depthWrite: false });
+  M.compFill = mat("mesh", { transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide });
+  M.tensFill = mat("mesh", { transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide });
+  M.plane = mat("mesh", { transparent: true, opacity: 0.12, depthWrite: false, side: THREE.DoubleSide });
+  M.ink = mat("mesh", {});
+  M.pivOff = mat("mesh", { transparent: true, opacity: 0.55 });
+  M.pivOn = mat("mesh", {});
+  M.steel = mat("mesh", {});
+  M.steelS = mat("mesh", {});
+  M.ref = mat("line", {});
+  M.fan = mat("dash", { dashSize: 0.025, gapSize: 0.02 });
+  M.na = mat("dash", { dashSize: 0.04, gapSize: 0.03 });
+  M.lineInk = mat("line", {});
+  M.sEdge = mat("line", { color: 0xB5552C, linewidth: 2 });
+
+  // Tronçon de poutre (béton)
+  const box = new THREE.BoxGeometry(B, H, L);
+  O.beam = new THREE.Mesh(box, M.concrete); O.beam.position.z = -L / 2; O.beam.renderOrder = 1; scene.add(O.beam);
+  O.edges = new THREE.LineSegments(new THREE.EdgesGeometry(box), M.edge); O.edges.position.z = -L / 2; scene.add(O.edges);
+
+  // Zone comprimée (bloc bleuté de la fibre sup. jusqu'à l'axe neutre)
+  O.compZone = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), M.comp); O.compZone.renderOrder = 2; scene.add(O.compZone);
+
+  // Aciers tendus : 3 barres nervurées (corps cylindrique + nervure hélicoïdale)
+  const barLength = L + 0.04;
+  const bar = new THREE.CylinderGeometry(0.01, 0.01, barLength, 20); bar.rotateX(Math.PI / 2);
+  const ribMaterial = M.steel;
+  O.bars = [-B / 2 + 0.09, 0, B / 2 - 0.09].map((x) => {
+    const group = new THREE.Group();
+    const core = new THREE.Mesh(bar, M.steel); group.add(core);
+    const points = [];
+    const turns = 22, steps = turns * 24, radius = 0.0115;
+    for (let i = 0; i <= steps; i++) {
+      const u = i / steps, a = u * turns * Math.PI * 2;
+      points.push(new THREE.Vector3(radius * Math.cos(a), radius * Math.sin(a), -barLength / 2 + u * barLength));
+    }
+    const ribCurve = new THREE.CatmullRomCurve3(points);
+    const rib = new THREE.Mesh(new THREE.TubeGeometry(ribCurve, steps, 0.002, 5, false), ribMaterial);
+    group.add(rib);
+    group.position.set(x, 0, -L / 2 + 0.02); scene.add(group); return group;
+  });
+
+  // Axe neutre : contour pointillé autour du tronçon
+  O.na = polyline(5, M.na);
+
+  // Section déformée (plan de Navier-Bernoulli) + contour
+  O.plane = quad(M.plane); O.plane.renderOrder = 3;
+  O.planeEdge = polyline(5, M.lineInk);
+
+  // Diagramme sur la face latérale : référence, remplissages, droite, frontières
+  O.ref = polyline(2, M.ref);
+  O.compFill = quad(M.compFill); O.tensFill = quad(M.tensFill);
+  O.compFill.renderOrder = O.tensFill.renderOrder = 4;
+  O.strain = rod(0.007, M.ink);
+  O.fan = Array.from({ length: 7 }, () => polyline(2, M.fan));
+
+  // Pivots : sphère + axe de rotation (tige traversant la largeur)
+  O.piv = {};
+  for (const p of ["A", "B", "C"]) {
+    O.piv[p] = { ball: new THREE.Mesh(new THREE.SphereGeometry(0.026, 20, 14), M.pivOff), axis: rod(0.006, M.pivOff),
+                 lbl: label("piv", p === "A" ? 1.5 : -0.5, 0.5) };
+    O.piv[p].lbl.element.textContent = p;
+    scene.add(O.piv[p].ball);
+  }
+
+  // Poignée (zone de saisie invisible plus large)
+  O.handle = new THREE.Mesh(new THREE.SphereGeometry(0.036, 24, 16), M.ink); scene.add(O.handle);
+  O.handleHit = new THREE.Mesh(new THREE.SphereGeometry(0.09, 12, 8), new THREE.MeshBasicMaterial({ visible: false })); scene.add(O.handleHit);
+
+  // Étiquettes
+  O.lTop = label("comp", 0.5, 1.45);
+  O.lBot = label("", 0.5, -0.45);
+  O.lSteel = label("tens", 1.08, -0.25);
+  O.lNa = label("na", 0, 1.25);
+
+  // Diagramme des contraintes : référence, bloc béton, aciers
+  O.sRef = polyline(2, M.ref);
+  const NS = 48;
+  const g = new THREE.BufferGeometry();
+  // Chaque niveau possède 4 sommets : base/diagramme sur les deux rives de la largeur.
+  // Le volume est extrudé selon X sur B, la largeur réelle de la section.
+  g.setAttribute("position", new THREE.BufferAttribute(new Float32Array((NS + 1) * 4 * 3), 3));
+  const idx = [];
+  for (let i = 0; i < NS; i++) {
+    const a = 4 * i, b = a + 4;
+    // Faces avant/arrière, dessus/dessous et côtés du volume
+    idx.push(a, a + 1, b + 1, a, b + 1, b);
+    idx.push(a + 2, b + 2, b + 3, a + 2, b + 3, a + 3);
+    idx.push(a, b, b + 2, a, b + 2, a + 2);
+    idx.push(a + 1, a + 3, b + 3, a + 1, b + 3, b + 1);
+  }
+  // Fermer les deux extrémités du volume
+  idx.push(0, 2, 3, 0, 3, 1);
+  const last = NS * 4; idx.push(last, last + 1, last + 3, last, last + 3, last + 2);
+  g.setIndex(idx);
+  O.sBlock = new THREE.Mesh(g, M.compFill); O.sBlock.renderOrder = 4; O.sBlock.userData.n = NS; scene.add(O.sBlock);
+  // Arêtes contrastées : quatre génératrices et les sections transversales du volume.
+  O.sEdges = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0x9AAFC4, transparent: true, opacity: 0.98 }));
+  const edgePositions = new Float32Array((NS * 8 + (NS + 1) * 4) * 3);
+  O.sEdges.geometry.setAttribute("position", new THREE.BufferAttribute(edgePositions, 3));
+  O.sEdges.userData.n = NS; O.sEdges.renderOrder = 5; scene.add(O.sEdges);
+  O.sCurve = polyline(NS + 1, M.lineInk);
+  O.sSteel = rod(0.022, M.steelS);
+  O.lSc = label("comp", -0.08, 0.5);
+  O.lSs = label("tens", 0.5, -0.4);
+  O.fc = new THREE.ArrowHelper(new THREE.Vector3(0, 0, -1), new THREE.Vector3(), 0.3, 0x1F4FA0, 0.07, 0.05); scene.add(O.fc);
+  O.fs = new THREE.ArrowHelper(new THREE.Vector3(0, 0, 1), new THREE.Vector3(), 0.3, 0xB5552C, 0.07, 0.05); scene.add(O.fs);
+  O.zDim = polyline(6, M.lineInk);
+  O.lFc = label("comp", -0.08, 0.5); O.lFs = label("tens", -0.08, 0.5); O.lZ = label("na", -0.08, 0.5);
+  O.tDef = label("na", 0.5, 0.5); O.tDef.element.textContent = "Déformations";
+  O.tSig = label("na", 0.5, 0.5); O.tSig.element.textContent = "Contraintes";
+
+  scene.add(new THREE.AmbientLight(0xffffff, 1.6));
+  const dl = new THREE.DirectionalLight(0xffffff, 1.4); dl.position.set(-2, 3, 2.5); scene.add(dl);
+}
+
+function applyTheme() {
+  if (!renderer) return;
+  M.concrete.color.set(css("--concrete")); M.edge.color.set(css("--ink"));
+  M.comp.color.set(css("--accent")); M.compFill.color.set(css("--accent")); M.tensFill.color.set(css("--rebar"));
+  M.plane.color.set(css("--ink")); M.ink.color.set(css("--ink")); M.lineInk.color.set(css("--ink"));
+  M.pivOff.color.set(css("--muted")); M.pivOn.color.set(css("--ink"));
+  M.ref.color.set(css("--ink")); M.fan.color.set(css("--muted")); M.na.color.set(css("--accent")); M.sEdge.color.set(css("--rebar"));
+  update();
+}
+
+/* ================= Mise à jour ================= */
+let T = 1.5;
+
+function update() {
+  if (typeof poke === "function") poke();
+  const S = state(T), D = S.D;
+  if (renderer) updateScene(S, dstate(T));
+  updatePanel(S);
+}
+
+function updateScene(S, V) {
+  // S : état réel (chiffres affichés) ; V : état dessiné (allongements réduits)
+  const D = S.D, e = V.e;
+  const top = [X0, Y(0), Z(e(0))], bot = [X0, Y(1), Z(e(1))];
+
+  // Section déformée sur toute la largeur
+  setQuad(O.plane, [[-B / 2, Y(0), Z(e(0))], [B / 2, Y(0), Z(e(0))], [B / 2, Y(1), Z(e(1))], [-B / 2, Y(1), Z(e(1))]]);
+  setLine(O.planeEdge, [[-B / 2, Y(0), Z(e(0))], [B / 2, Y(0), Z(e(0))], [B / 2, Y(1), Z(e(1))], [-B / 2, Y(1), Z(e(1))], [-B / 2, Y(0), Z(e(0))]]);
+
+  // Remplissages compression / traction sur la face latérale
+  const y0 = V.k > 1e-9 ? V.x : (V.eTop > 0 ? 2 : -1);    // position de l'axe neutre (en h)
+  const fill = (m, ya, yb) => {
+    if (yb - ya < 1e-6) { m.visible = false; return; }
+    m.visible = true;
+    setQuad(m, [[X0, Y(ya), 0], [X0, Y(ya), Z(e(ya))], [X0, Y(yb), Z(e(yb))], [X0, Y(yb), 0]]);
+  };
+  const yn = Math.min(1, Math.max(0, y0));
+  if (V.eTop >= V.eBot) { fill(O.compFill, 0, V.eTop > 0 ? yn : 0); fill(O.tensFill, V.eTop > 0 ? yn : 0, 1); }
+  else { fill(O.tensFill, 0, yn); fill(O.compFill, yn, 1); }
+  if (V.eBot > 0 && V.eTop > 0) { fill(O.compFill, 0, 1); O.tensFill.visible = false; }
+  if (V.eBot < 0 && V.eTop <= 0) { fill(O.tensFill, 0, 1); O.compFill.visible = false; }
+
+  setLine(O.ref, [[X0, Y(0), 0], [X0, Y(1), 0]]);
+  setRod(O.strain, new THREE.Vector3(...top), new THREE.Vector3(...bot));
+
+  // Frontières des domaines (éventail classique)
+  const showFan = $("fan").checked;
+  O.fan.forEach((l, i) => {
+    l.visible = showFan;
+    if (!showFan) return;
+    const F = dstate(i);
+    setLine(l, [[X0 - 0.002, Y(0), Z(F.e(0))], [X0 - 0.002, Y(1), Z(F.e(1))]]);
+  });
+
+  // Zone comprimée dans le béton
+  const xc = V.eTop > 0 ? Math.min(1, V.k > 1e-9 ? V.x : 1) : 0;
+  O.compZone.visible = xc > 1e-4;
+  if (O.compZone.visible) { O.compZone.scale.set(B - 0.01, xc * H - 0.004, L - 0.01); O.compZone.position.set(0, Y(xc / 2), -L / 2); }
+
+  // Axe neutre
+  const naIn = V.k > 1e-9 && V.x > 0 && V.x < 1;
+  O.na.visible = naIn; O.lNa.visible = naIn;
+  if (naIn) {
+    const yy = Y(V.x), m = 0.012;
+    setLine(O.na, [[-B / 2 - m, yy, 0.002], [B / 2 + m, yy, 0.002], [B / 2 + m, yy, -L], [-B / 2 - m, yy, -L], [-B / 2 - m, yy, 0.002]]);
+    O.lNa.position.set(X0, yy, -L + 0.01);
+    O.lNa.element.innerHTML = `axe neutre · α<sub>u</sub> = ${fr(S.x / D.d, 3)}`;
+  }
+
+  // Aciers : couleur selon leur état
+  O.bars.forEach((b) => { b.position.y = Y(D.d); });
+  const yielded = Math.abs(S.es) >= D.eyd - 1e-9;
+  M.steel.color.set(S.es > 0 ? (yielded ? css("--rebar") : css("--warn")) : css("--accent"));
+
+  // Pivots
+  const pivPos = { A: [D.d, -EUD_VIS()], B: [0, ECU], C: [D.yC, EC2] };
+  for (const p of ["A", "B", "C"]) {
+    const [py, pe] = pivPos[p], on = p === S.piv, o = O.piv[p];
+    o.ball.position.set(X0, Y(py), Z(pe)); o.ball.material = on ? M.pivOn : M.pivOff; o.ball.scale.setScalar(on ? 1.25 : 0.85);
+    o.axis.material = on ? M.pivOn : M.pivOff; o.axis.visible = on;
+    setRod(o.axis, new THREE.Vector3(-B / 2 - 0.18, Y(py), Z(pe)), new THREE.Vector3(B / 2 + 0.18, Y(py), Z(pe)));
+    o.axis.visible = on;
+    o.lbl.position.set(X0, Y(py), Z(pe) + (p === "A" ? -0.04 : 0.04));
+    o.lbl.element.classList.toggle("on", on);
+  }
+
+  // Poignée : extrémité libre du diagramme
+  const hy = HANDLE_Y[S.piv];
+  O.handle.position.set(X0, Y(hy), Z(e(hy))); O.handleHit.position.copy(O.handle.position);
+
+  // Étiquettes de déformation
+  O.lTop.position.set(X0, Y(0), Z(e(0)));
+  O.lTop.element.className = "lbl " + (S.eTop >= 0 ? "comp" : "tens");
+  O.lTop.element.innerHTML = `${S.piv === "B" && Math.abs(S.eTop - ECU) < 1e-6 ? "ε<sub>cu2</sub>" : "ε<sub>sup</sub>"} = ${fr(Math.abs(S.eTop))} ‰`;
+  O.lBot.position.set(X0, Y(1), Z(e(1)));
+  O.lBot.element.className = "lbl " + (S.eBot >= 0 ? "comp" : "tens");
+  O.lBot.element.innerHTML = `ε<sub>inf</sub> = ${fr(Math.abs(S.eBot))} ‰`;
+  O.lSteel.visible = S.piv !== "A";
+  O.lSteel.position.set(X0, Y(D.d), Z(e(D.d)) - 0.03);
+  O.lSteel.element.className = "lbl " + (S.es >= 0 ? "tens" : "comp");
+  O.lSteel.element.innerHTML = `ε<sub>s</sub> = ${fr(Math.abs(S.es))} ‰`;
+
+  // Diagramme des contraintes (forme tirée du schéma, valeurs réelles dans les étiquettes)
+  const z0 = Z0(), n = O.sBlock.userData.n, pos = O.sBlock.geometry.attributes.position, curve = [];
+  setLine(O.sRef, [[0, Y(0), z0], [0, Y(1), z0]]);
+  for (let i = 0; i <= n; i++) {
+    const y = i / n, zc = z0 + SW * concreteRatio(e(y)), a = 4 * i;
+    pos.setXYZ(a, -B / 2, Y(y), z0);
+    pos.setXYZ(a + 1, -B / 2, Y(y), zc);
+    pos.setXYZ(a + 2, B / 2, Y(y), z0);
+    pos.setXYZ(a + 3, B / 2, Y(y), zc);
+    curve.push([0, Y(y), zc]);
+  }
+  pos.needsUpdate = true; O.sBlock.geometry.computeBoundingSphere();
+  // Arêtes longitudinales (base et surface) sur les deux rives, plus les liaisons transversales.
+  const ep = O.sEdges.geometry.attributes.position; let ei = 0;
+  const putEdge = (p1, p2) => { ep.setXYZ(ei++, ...p1); ep.setXYZ(ei++, ...p2); };
+  for (let i = 0; i < n; i++) {
+    const y0 = i / n, y1 = (i + 1) / n;
+    for (const x of [-B / 2, B / 2]) {
+      putEdge([x, Y(y0), z0], [x, Y(y1), z0]);
+      putEdge([x, Y(y0), z0 + SW * concreteRatio(e(y0))], [x, Y(y1), z0 + SW * concreteRatio(e(y1))]);
+    }
+  }
+  for (let i = 0; i <= n; i++) {
+    const y = i / n, zc = z0 + SW * concreteRatio(e(y));
+    putEdge([-B / 2, Y(y), z0], [B / 2, Y(y), z0]);
+    putEdge([-B / 2, Y(y), zc], [B / 2, Y(y), zc]);
+  }
+  ep.needsUpdate = true; O.sEdges.geometry.setDrawRange(0, ei); O.sEdges.geometry.computeBoundingSphere();
+  setLine(O.sCurve, curve);
+  const rTop = concreteRatio(S.eTop);
+  O.lSc.visible = rTop > 0.005;
+  O.lSc.position.set(0, Y(0), z0 + SW * concreteRatio(e(0)) + 0.01);
+  O.lSc.element.innerHTML = `σ<sub>c</sub> = ${fr(rTop, 2)} f<sub>cd</sub>`;
+  const sig = Math.sign(S.es) * Math.min(Math.abs(S.es) * ES / 1000, D.fyd);   // + traction
+  M.steelS.color.set(sig >= 0 ? css("--rebar") : css("--accent"));
+  setRod(O.sSteel, new THREE.Vector3(0, Y(D.d), z0), new THREE.Vector3(0, Y(D.d), z0 - SW * sig / D.fyd));
+  O.lSs.position.set(0, Y(D.d), z0 - SW * sig / D.fyd * 0.5);
+  O.lSs.element.className = "lbl " + (sig >= 0 ? "tens" : "comp");
+  O.lSs.element.innerHTML = `σ<sub>s</sub> = ${fr(Math.abs(sig), 0)} MPa`;
+  O.tDef.position.set(0, Y(1) - 0.3, 0); O.tSig.position.set(0, Y(1) - 0.3, z0 + SW / 2);
+
+  // Affichage à la demande : contraintes et résultantes
+  const showSig = $("sig").checked, showRes = $("res").checked;
+  [O.sRef, O.sBlock, O.sEdges, O.tSig].forEach((o) => { o.visible = showSig; });
+  O.sCurve.visible = false;
+  O.sSteel.visible = showSig && Math.abs(sig) > 1e-6;
+  O.lSc.visible = showSig && rTop > 0.005;
+  O.lSs.visible = showSig;
+
+  const Rv = resultant(V), Rr = resultant(S);
+  const zA = z0 + SW + 0.08;                       // colonne des flèches, à droite du diagramme
+  O.fc.visible = O.lFc.visible = showRes && Rv.psi > 0;
+  if (O.fc.visible) {
+    O.fc.position.set(0, Y(Rv.yG), zA + 0.24); O.fc.setDirection(new THREE.Vector3(0, 0, -1)); O.fc.setLength(0.22, 0.06, 0.045);
+    O.fc.setColor(css("--accent"));
+    O.lFc.position.set(0, Y(Rv.yG), zA + 0.25);
+    O.lFc.element.innerHTML = "F<sub>c</sub>";
+  }
+  O.fs.visible = O.lFs.visible = showRes && Math.abs(sig) > 1e-6;
+  if (O.fs.visible) {
+    const tens = sig > 0;
+    O.fs.setDirection(new THREE.Vector3(0, 0, tens ? 1 : -1));
+    O.fs.position.set(0, Y(D.d), tens ? zA + 0.02 : zA + 0.24); O.fs.setLength(0.22, 0.06, 0.045);
+    O.fs.setColor(css(tens ? "--rebar" : "--accent"));
+    O.lFs.position.set(0, Y(D.d), zA + 0.25);
+    O.lFs.element.className = "lbl " + (tens ? "tens" : "comp");
+    O.lFs.element.innerHTML = "F<sub>s</sub>";
+  }
+  const zOn = showRes && Rv.psi > 0 && sig > 0;
+  O.zDim.visible = O.lZ.visible = zOn;
+  if (zOn) {
+    const zd = zA + 0.42, y1 = Y(Rv.yG), y2 = Y(D.d), t = 0.025;
+    setLine(O.zDim, [[0, y1, zd - t], [0, y1, zd + t], [0, y1, zd], [0, y2, zd], [0, y2, zd - t], [0, y2, zd + t]]);
+    O.lZ.position.set(0, (y1 + y2) / 2, zd + 0.03);
+    O.lZ.element.innerHTML = `z = ${fr(Rr.z / D.d, 3)} d`;
+  }
+}
+
+function updatePanel(S) {
+  const D = S.D, X = explain(S);
+  $("verdict").innerHTML = `<h3>${X.title}</h3><span class="chip info">Pivot ${S.piv}</span><span class="chip ${X.chip[0]}">${X.chip[1]}</span>`;
+  $("explain").innerHTML = X.p.map((t) => `<p>${t}</p>`).join("") + `<p class="sol">Sollicitation : ${X.sol}</p>`;
+
+  const es = S.es, sig = Math.sign(es) * Math.min(Math.abs(es) * ES / 1000, D.fyd);
+  const rc = concreteRatio(S.eTop);
+  const showRes = $("res").checked, Rr = resultant(S);
+  let xTxt, xSub;
+  if (S.x === Infinity) { xTxt = "∞"; xSub = "diagramme vertical"; }
+  else if (S.x < 0) { xTxt = "< 0"; xSub = "axe neutre au-dessus de la section"; }
+  else { xTxt = fr(S.x / D.d, 3); xSub = `x = ${fr(S.x, 3)} h` + (S.x > 1 ? " · axe hors section" : ""); }
+  const steelState = es > 0 ? (Math.abs(es) >= D.eyd - 1e-9 ? "tendu · plastifié" : "tendu · élastique") : (Math.abs(es) >= D.eyd - 1e-9 ? "comprimé · plastifié" : "comprimé · élastique");
+  $("answer").innerHTML =
+    `<div><span class="k">ε<sub>c</sub> fibre supérieure</span><span class="v${S.eTop < 0 ? " t" : ""}">${fr(Math.abs(S.eTop))} ‰</span><span class="s">${S.eTop >= 0 ? "raccourcissement" : "allongement"}</span></div>` +
+    `<div><span class="k">ε<sub>s</sub> aciers</span><span class="v${es > 0 ? " t" : ""}">${fr(Math.abs(es))} ‰</span><span class="s">${es >= 0 ? "allongement" : "raccourcissement"} · ε<sub>yd</sub> = ${fr(D.eyd)} ‰</span></div>` +
+    `<div><span class="k">Axe neutre α<sub>u</sub> = x/d</span><span class="v">${xTxt}</span><span class="s">${xSub}</span></div>` +
+    `<div><span class="k">σ<sub>s</sub> aciers</span><span class="v${es > 0 ? " t" : ""}">${fr(Math.abs(sig), 0)} MPa</span><span class="s">${steelState}</span></div>` +
+    `<div><span class="k">σ<sub>c</sub> fibre supérieure</span><span class="v">${fr(rc, 2)} f<sub>cd</sub></span><span class="s">${S.eTop <= 0 ? "béton tendu négligé" : S.eTop >= EC2 ? "palier atteint" : "branche parabolique"}</span></div>` +
+    `<div><span class="k">ε<sub>c</sub> fibre inférieure</span><span class="v${S.eBot < 0 ? " t" : ""}">${fr(Math.abs(S.eBot))} ‰</span><span class="s">${S.eBot >= 0 ? "raccourcissement" : "allongement"}</span></div>` +
+    `<div ${showRes ? "" : "hidden"}><span class="k">Béton · ψ et δ<sub>G</sub></span><span class="v">${Rr.psi > 0 ? "ψ = " + fr(Rr.psi, 3) : "F<sub>c</sub> = 0"}</span><span class="s">${Rr.psi > 0 ? `F<sub>c</sub> = ψ b x<sub>c</sub> f<sub>cd</sub> · δ<sub>G</sub> = ${fr(Rr.dG, 3)}` : "pas de béton comprimé"}</span></div>` +
+    `<div ${showRes ? "" : "hidden"}><span class="k">Aciers · bras de levier</span><span class="v${es > 0 ? " t" : ""}">${Rr.psi > 0 && S.es > 0 ? "z = " + fr(Rr.z / D.d, 3) + " d" : "F<sub>s</sub>"}</span><span class="s">F<sub>s</sub> = A<sub>s</sub> σ<sub>s</sub>${Rr.psi > 0 && S.es > 0 ? " · z = d − δ<sub>G</sub> x" : es > 0 ? " · pas de béton comprimé" : " · aciers comprimés"}</span></div>`;
+
+  const hints = [];
+  const [lo, hi] = RANGE[S.piv];
+  if (S.piv === "A" && T > hi - 0.02) hints.push(["warn", "Fin du pivot A : le béton atteint 3,5 ‰. Pour aller plus loin, passer au pivot B."]);
+  if (S.piv === "B" && T > hi - 0.02) hints.push(["warn", "Fin du pivot B : l'axe neutre atteint la fibre inférieure. Pour aller plus loin, passer au pivot C."]);
+  if (S.piv === "B" && T < lo + 0.02) hints.push(["", "Début du pivot B : aciers à ε<sub>ud</sub> et béton à 3,5 ‰ en même temps. C'est la frontière 2 | 3."]);
+  if (S.dom === "3" && T > 2.98) hints.push(["warn", `Frontière 3 | 4 : <span class="nowrap">α<sub>u</sub> = α<sub>lim</sub> = ${fr(D.aLim, 3)}</span>. Au-delà, les aciers ne plastifient plus.`]);
+  hints.push(["", `Pivot ${S.piv} : ${S.piv === "A" ? "la poignée est sur la fibre supérieure" : "la poignée est sur la fibre inférieure"}. Elle tourne autour du point ${S.piv}, qui reste fixe.`]);
+  $("hints").innerHTML = hints.map(([c, t]) => `<li class="${c}">${t}</li>`).join("");
+
+  // Barre des domaines et curseur
+  document.querySelectorAll("#dombar button").forEach((b) => b.classList.toggle("on", b.textContent === S.dom));
+  document.querySelectorAll("#dompiv span").forEach((b) => b.classList.toggle("on", b.dataset.p === S.piv));
+  document.querySelectorAll(".seg.pivots button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.piv === S.piv));
+  $("t").value = T;
+  $("domlim").innerHTML = [[2, `α = ${fr(D.aAB, 3)}`], [3, `α = ${fr(D.aLim, 3)}`], [4, "x = d"], [5, "x = h"]]
+    .map(([t, s]) => `<span style="left:${t / 6 * 100}%">${s}</span>`).join("");
+
+  drawLaws(S);
+
+  // Rappel du cours
+  $("r-eud").textContent = fr(P.eud, 1) + " ‰";
+  $("r-aab").textContent = fr(D.aAB, 3);
+  $("r-alim").textContent = fr(D.aLim, 3);
+  $("r-ah").textContent = fr(D.aH, 3);
+}
+
+/* ================= Lois de comportement (SVG) ================= */
+const SVGNS = "http://www.w3.org/2000/svg";
+function sv(tag, a, p) { const e = document.createElementNS(SVGNS, tag); for (const k in a) e.setAttribute(k, a[k]); p.appendChild(e); return e; }
+function st(p, x, y, t, anchor = "middle", cls = "svg-muted") { const e = sv("text", { x, y, "text-anchor": anchor, class: cls }, p); e.innerHTML = t; return e; }
+const SUB = (t) => `<tspan baseline-shift="sub" font-size="8">${t}</tspan>`;
+
+function drawLaws(S) {
+  const D = S.D;
+  // Béton : σc / fcd en fonction de εc (0 → 3,5 ‰)
+  let g = $("law-c"); g.innerHTML = "";
+  const cx = (e) => 40 + e / 4 * 300, cy = (r) => 180 - r * 140;
+  sv("line", { x1: 40, y1: 180, x2: 345, y2: 180, class: "svg-ink", "stroke-width": 1 }, g);
+  sv("line", { x1: 40, y1: 180, x2: 40, y2: 20, class: "svg-ink", "stroke-width": 1 }, g);
+  sv("line", { x1: 40, y1: cy(1), x2: cx(ECU), y2: cy(1), class: "svg-grid", "stroke-dasharray": "3 3" }, g);
+  [[EC2, "2 ‰"], [ECU, "3,5 ‰"]].forEach(([e, t]) => { sv("line", { x1: cx(e), y1: 180, x2: cx(e), y2: cy(1), class: "svg-grid", "stroke-dasharray": "3 3" }, g); st(g, cx(e), 195, t); });
+  st(g, 34, cy(1) + 4, "f" + SUB("cd"), "end");
+  st(g, 345, 212, "ε" + SUB("c") + " (raccourcissement)", "end");
+  let d = ""; for (let i = 0; i <= 40; i++) { const e = i / 40 * EC2; d += (i ? "L" : "M") + cx(e).toFixed(1) + "," + cy(concreteRatio(e)).toFixed(1); }
+  d += `L${cx(ECU)},${cy(1)}`;
+  sv("path", { d, fill: "none", class: "svg-comp", "stroke-width": 2.2 }, g);
+  sv("circle", { cx: cx(ECU), cy: cy(1), r: 3, class: "svg-fill-ink" }, g);
+  const pts = [];
+  if (S.eTop > 0) pts.push([S.eTop, "sup"]);
+  if (S.eBot > 0 && Math.abs(S.eBot - S.eTop) > 0.05) pts.push([S.eBot, "inf"]);
+  pts.forEach(([e, t]) => { sv("circle", { cx: cx(e), cy: cy(concreteRatio(e)), r: 6, class: "svg-fill-comp" }, g); st(g, cx(e), cy(concreteRatio(e)) - 11, t, "middle", "svg-fill-ink"); });
+  $("cap-c").innerHTML = S.eTop > 0
+    ? `Fibre supérieure : ε<sub>c</sub> = ${fr(S.eTop)} ‰ → σ<sub>c</sub> = ${fr(concreteRatio(S.eTop))} f<sub>cd</sub>. ${S.eTop >= ECU - 1e-6 ? "Le béton est à sa limite (pivot B)." : S.eTop >= EC2 ? "Palier atteint." : "Branche parabolique."}`
+    : "Fibre supérieure tendue : le béton ne travaille pas (béton tendu négligé).";
+
+  // Acier : σs en fonction de εs ; axe non linéaire au-delà de 4 ‰ pour voir la branche élastique
+  // Convention du cours : raccourcissements à droite, allongements à gauche
+  g = $("law-s"); g.innerHTML = "";
+  const E4 = 4, ox = 235;
+  const sx = (e) => e >= 0 ? (e <= E4 ? ox - e / E4 * 70 : ox - 70 - (Math.min(e, P.eud) - E4) / Math.max(P.eud - E4, 1) * 140)
+                            : ox + Math.min(-e, ECU + 0.5) / E4 * 70;
+  const sy = (sg) => 110 - sg / D.fyd * 75;
+  sv("line", { x1: 10, y1: 110, x2: 345, y2: 110, class: "svg-ink", "stroke-width": 1 }, g);
+  sv("line", { x1: ox, y1: 20, x2: ox, y2: 200, class: "svg-ink", "stroke-width": 1 }, g);
+  st(g, sx(E4) - 2, 104, "//");
+  [[D.eyd, fr(D.eyd) + " ‰"], [P.eud, fr(P.eud, 0) + " ‰"]].forEach(([e, t]) => { sv("line", { x1: sx(e), y1: 110, x2: sx(e), y2: sy(D.fyd), class: "svg-grid", "stroke-dasharray": "3 3" }, g); st(g, sx(e), 124, t); });
+  st(g, ox + 6, sy(D.fyd) + 4, "f" + SUB("yd") + " = " + fr(D.fyd, 0) + " MPa", "start");
+  st(g, ox - 6, sy(-D.fyd) + 4, "− f" + SUB("yd"), "end");
+  st(g, 12, 100, "allongement", "start"); st(g, 345, 100, "raccourcis.", "end");
+  sv("path", { d: `M${sx(-ECU - 0.5)},${sy(-D.fyd)} L${sx(-D.eyd)},${sy(-D.fyd)} L${sx(0)},${sy(0)}`, fill: "none", class: "svg-comp", "stroke-width": 2.2 }, g);
+  sv("path", { d: `M${sx(0)},${sy(0)} L${sx(D.eyd)},${sy(D.fyd)} L${sx(P.eud)},${sy(D.fyd)}`, fill: "none", class: "svg-tens", "stroke-width": 2.2 }, g);
+  sv("circle", { cx: sx(P.eud), cy: sy(D.fyd), r: 3, class: "svg-fill-ink" }, g);
+  const sig = Math.sign(S.es) * Math.min(Math.abs(S.es) * ES / 1000, D.fyd);
+  sv("circle", { cx: sx(S.es), cy: sy(sig), r: 6, class: S.es >= 0 ? "svg-fill-tens" : "svg-fill-comp" }, g);
+  const plast = Math.abs(S.es) >= D.eyd - 1e-9;
+  $("cap-s").innerHTML = `ε<sub>s</sub> = ${fr(Math.abs(S.es))} ‰ en ${S.es >= 0 ? "allongement" : "raccourcissement"} → σ<sub>s</sub> = ${fr(Math.abs(sig), 0)} MPa. ` +
+    (plast ? "Palier : l'acier est plastifié, σ<sub>s</sub> = f<sub>yd</sub>." : "Branche élastique : σ<sub>s</sub> = E<sub>s</sub> ε<sub>s</sub> < f<sub>yd</sub>.");
+}
+
+/* ================= Interactions ================= */
+function setT(t) { T = Math.min(6, Math.max(0, t)); update(); }
+
+$("t").addEventListener("input", (ev) => { stopPlay(); setT(parseFloat(ev.target.value)); });
+document.querySelectorAll("#dombar button").forEach((b) => b.addEventListener("click", () => { stopPlay(); setT(parseFloat(b.dataset.t)); }));
+document.querySelectorAll(".seg.pivots button").forEach((b) => b.addEventListener("click", () => {
+  stopPlay(); const p = b.dataset.piv; setT({ A: 1.5, B: 2.5, C: 5.5 }[p]);
+}));
+$("fan").addEventListener("change", update);
+$("sig").addEventListener("change", update);
+$("res").addEventListener("change", update);
+$("lbls").addEventListener("change", () => stage.classList.toggle("nolabels", !$("lbls").checked));
+$("laws-toggle").addEventListener("click", () => {
+  const box = $("laws"), hide = !box.hidden;
+  box.hidden = hide; $("laws-toggle").textContent = hide ? "Afficher" : "Masquer";
+  $("laws-toggle").setAttribute("aria-expanded", String(!hide));
+});
+document.querySelectorAll(".panel-toggle").forEach((button) => button.addEventListener("click", () => {
+  const box = $(button.dataset.target), hide = !box.hidden;
+  box.hidden = hide; button.textContent = hide ? "Afficher" : "Masquer";
+  button.setAttribute("aria-expanded", String(!hide));
+}));
+
+let playId = 0;
+function stopPlay() { if (playId) { cancelAnimationFrame(playId); playId = 0; $("play").textContent = "▶ Parcourir"; } }
+$("play").addEventListener("click", () => {
+  if (playId) { stopPlay(); return; }
+  $("play").textContent = "❚❚ Pause";
+  if (T >= 5.999) T = 0;
+  let last = performance.now();
+  const step = (now) => { const dt = (now - last) / 1000; last = now; setT(T + dt * 0.4); if (T >= 6) { stopPlay(); return; } playId = requestAnimationFrame(step); };
+  playId = requestAnimationFrame(step);
+});
+
+function readParams() {
+  const n = (id) => parseFloat(String($(id).value).replace(",", "."));
+  const fyk = n("fyk"), gs = n("gs"), eud = n("eud"), dh = n("dh");
+  const ok = { gs: gs >= 1 && gs <= 2, dh: dh >= 0.7 && dh <= 0.97 };
+  const eyd = fyk / (ok.gs ? gs : 1.15) / ES * 1000;
+  ok.eud = eud >= Math.max(3, eyd + 0.5) && eud <= 50;
+  for (const k in ok) $(k).parentElement.classList.toggle("invalid", !ok[k]);
+  P.fyk = fyk; if (ok.gs) P.gs = gs; if (ok.dh) P.dh = dh; if (ok.eud) P.eud = eud;
+  s = 0.85 / (P.eud + ECU);
+  update();
+}
+$("form").addEventListener("input", readParams);
+$("form").addEventListener("change", readParams);
+
+/* ================= Démarrage three.js ================= */
+if (renderer) {
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, (!!window.Capacitor || matchMedia('(max-width:720px)').matches) ? 1.5 : 2));
+  stage.prepend(renderer.domElement);
+  labelRenderer = new CSS2DRenderer();
+  labelRenderer.domElement.className = "labels";
+  stage.appendChild(labelRenderer.domElement);
+  controls = new OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true; controls.minDistance = 1.2; controls.maxDistance = 12;
+  build();
+
+  const VIEWS = {
+    v3d: { pos: [-2.6, 1.0, 2.3], tgt: [-0.05, 0, 0.3] },
+    vside: { pos: [-3.9, -0.05, 0.3], tgt: [0, -0.05, 0.3] }
+  };
+  const view = (k) => { const v = VIEWS[k]; camera.position.set(...v.pos); controls.target.set(...v.tgt); controls.update(); };
+  $("v3d").addEventListener("click", () => view("v3d"));
+  $("vside").addEventListener("click", () => view("vside"));
+  view("v3d");
+
+  // Glisser la poignée : on projette le pointeur sur le plan de la face latérale
+  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), sidePlane = new THREE.Plane(new THREE.Vector3(1, 0, 0), -X0), hit = new THREE.Vector3();
+  let drag = null;
+  const toNdc = (ev) => { const r = renderer.domElement.getBoundingClientRect(); ndc.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera); };
+  const el = renderer.domElement;
+  el.addEventListener("pointerdown", (ev) => {
+    toNdc(ev);
+    if (ray.intersectObject(O.handleHit).length) {
+      stopPlay();
+      drag = state(T).piv; controls.enabled = false; el.setPointerCapture(ev.pointerId);
+      stage.classList.add("dragging"); ev.stopImmediatePropagation(); ev.preventDefault();
+    }
+  }, { capture: true });
+  el.addEventListener("pointermove", (ev) => {
+    toNdc(ev);
+    if (drag) {
+      if (ray.ray.intersectPlane(sidePlane, hit)) setT(invert(drag, hit.z / s));
+    } else stage.classList.toggle("grab", ray.intersectObject(O.handleHit).length > 0);
+  });
+  const end = (ev) => { if (!drag) return; drag = null; controls.enabled = true; stage.classList.remove("dragging"); try { el.releasePointerCapture(ev.pointerId); } catch (e) {} };
+  el.addEventListener("pointerup", end); el.addEventListener("pointercancel", end);
+
+  const resize = () => {
+    const w = stage.clientWidth, h = stage.clientHeight;
+    renderer.setSize(w, h, false); labelRenderer.setSize(w, h);
+    camera.aspect = w / h; camera.updateProjectionMatrix();
+  };
+  new ResizeObserver(resize).observe(stage); resize();
+
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", applyTheme);
+  // Rendu à la demande : on ne redessine que pendant et juste après une interaction (économie de batterie)
+  let wake = 0;
+  window.poke = () => { wake = performance.now() + 1500; };
+  ["pointerdown", "pointermove", "wheel", "input", "change", "click", "keydown", "touchmove"].forEach((t) => document.addEventListener(t, window.poke, { passive: true }));
+  new ResizeObserver(window.poke).observe(stage);
+  const loop = () => {
+    if (!document.hidden) {
+      const moved = controls.update();
+      if (moved || performance.now() < wake) { renderer.render(scene, camera); labelRenderer.render(scene, camera); }
+    }
+    requestAnimationFrame(loop);
+  };
+  window.poke();
+  readParams(); applyTheme(); loop();
+} else {
+  readParams();
+}
+</script>
+</body>
+</html>
