@@ -48,6 +48,8 @@ Constat sur le prototype : chaque frappe relançait le calcul et reconstruisait 
 | Splash | Écran bleu animé de 3 s puis figé 1,5 s au lancement de l'appli (`#splash`, `web/index.html`). Une fois par lancement, un toucher l'abrège. Le lancement système Android est un fond bleu uni, pour un enchaînement sans flash. |
 | Logo et jingle | Logo ISET centré en haut du splash (SVG en ligne). Jingle `web/sound/jingle.m4a` (3,9 s) joué au lancement dans l'appli, coupé au toucher. |
 | Pivots | `web/pivots/` : explorateur 3D en direct (curseur, glissement de la poignée). Rendu à la demande (pas de boucle continue), sans antialiasing en mode léger. Mêmes dépendances que poutre/poteau (three.js local). |
+| Note de calcul sur mobile | Les trois colonnes tiennent dans la largeur : marges latérales réduites à 6 px, formule sur plusieurs lignes. Plus de défilement horizontal. |
+| Nervures en mode léger | Barres HA : cylindre simple + texture de relief 128 × 64 px partagée (verrous inclinés, deux nervures longitudinales). Aucune géométrie supplémentaire. |
 | Bouton retour | Depuis les résultats, il ramène à la saisie (entrée d'historique). |
 
 ## Feuille de route

@@ -191,7 +191,19 @@ html:not([data-etat="saisie"]) .wait{display:none}
 html[data-etat="perime"] .result > :not(.panel-title):not(.stale), html[data-etat="perime"] .after:not(.result){opacity:.45}
 
 /* ---------- Interface allégée : application et petits écrans (classe .lite posée par le script) ---------- */
-html.lite .wrap{padding-left:10px; padding-right:10px}
+/* Note de calcul sur petit écran : les trois colonnes tiennent dans la largeur, la formule passe à la ligne */
+html.lite body{margin:0; padding-left:max(6px,env(safe-area-inset-left,0px)); padding-right:max(6px,env(safe-area-inset-right,0px))}
+html.lite .wrap{padding-left:0; padding-right:0}
+html.lite #note{table-layout:fixed; font-size:13px}
+html.lite #note th, html.lite #note td{padding:7px 5px; overflow-wrap:break-word}
+html.lite #note th:first-child, html.lite #note td:first-child{padding-left:10px; width:33%}
+html.lite #note th:last-child, html.lite #note td:last-child{padding-right:10px; width:29%}
+html.lite #note td.f{white-space:normal; overflow-wrap:anywhere; font-size:11.5px; line-height:1.45}
+html.lite #note td.v{white-space:normal; font-size:12.5px}
+html.lite #note tr.sec td{width:auto}
+html.lite #cmp{font-size:12.5px}
+html.lite #cmp th, html.lite #cmp td{padding:7px 5px; white-space:normal}
+html.lite #cmp td.v{font-size:12px}
 html.lite .avatar, html.lite .lede, html.lite .cartouche, html.lite .ref, html.lite .hint, html.lite .legend, html.lite .stage3d .hud{display:none}
 html.lite .head{padding-top:12px; padding-bottom:12px}
 html.lite .fold:not(.open) #print{display:none}
@@ -815,7 +827,7 @@ html.app #print, html.app footer{display:none}
 const $ = (id) => document.getElementById(id);
 const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 // La vue 3D est coûteuse : three.js n'est chargé, et la scène construite, que lorsque la vue est réellement affichée.
-// En interface allégée (application, petit écran), elle ne s'ouvre qu'à la demande et les barres sont lisses.
+// En interface allégée (application, petit écran), elle ne s'ouvre qu'à la demande et les nervures des barres sont une texture.
 const root = document.documentElement, sec3d = $("sec-3d");
 const lite = () => root.classList.contains("lite");
 const shown = () => !document.hidden && root.dataset.etat !== "saisie" && !!window.__calc && (!lite() || sec3d.classList.contains("open"));
@@ -866,6 +878,7 @@ if (!renderer) return { show() {}, hide() {} };
   function theme() {
     M.beton.color.set(css("--concrete")); M.edge.color.set(css("--ink"));
     M.long.color.set(css("--steel")); M.top.color.set(css("--rebar")); M.trans.color.set(css("--rebar"));
+    ribMats.forEach((m, src) => m.color.copy(src.color));
   }
   function tube(points, r, mat, group) {
     const path = new THREE.CurvePath();
@@ -877,11 +890,38 @@ if (!renderer) return { show() {}, hide() {} };
       disc.position.copy(e); disc.lookAt(e.clone().multiplyScalar(2).sub(n)); group.add(disc);
     });
   }
+  // Texture des barres HA en interface allégée : un pas de verrous inclinés (sens opposé sur chaque demi-circonférence)
+  // et deux nervures longitudinales. Une seule image de 128 × 64 px, répétée le long de chaque barre.
+  let ribTex = null; const ribMats = new Map();
+  function ribTexture() {
+    if (ribTex) return ribTex;
+    const w = 128, hh = 64, cv = document.createElement("canvas"); cv.width = w; cv.height = hh;
+    const x = cv.getContext("2d"), im = x.createImageData(w, hh);
+    for (let j = 0; j < hh; j++) for (let i = 0; i < w; i++) {
+      const u = i / w, v = j / hh, half = u < 0.5 ? 1 : -1, uu = (u % 0.5) / 0.5;
+      const s = ((v + half * uu * 0.6) % 1 + 1) % 1;
+      let b = s < 0.34 ? Math.sin(Math.PI * s / 0.34) : 0;
+      const dl = Math.min(uu, 1 - uu) / 0.07; if (dl < 1) b = Math.max(b, 1 - dl);
+      const c = Math.round(150 + 105 * b), k = (j * w + i) * 4; im.data[k] = im.data[k + 1] = im.data[k + 2] = c; im.data[k + 3] = 255;
+    }
+    x.putImageData(im, 0, 0);
+    ribTex = new THREE.CanvasTexture(cv); ribTex.wrapS = ribTex.wrapT = THREE.RepeatWrapping;
+    ribTex.colorSpace = THREE.SRGBColorSpace; ribTex.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+    return ribTex;
+  }
+  function ribMat(mat) {
+    let m = ribMats.get(mat);
+    if (!m) { m = mat.clone(); m.map = ribTexture(); m.bumpMap = ribTexture(); m.bumpScale = 2.5; ribMats.set(mat, m); }
+    m.color.copy(mat.color); return m;
+  }
   // Barre HA pleine : cylindre fermé aux deux bouts, avec deux nervures longitudinales
   // et des verrous inclinés (inclinaison opposée sur chaque demi-circonférence), comme une barre à haute adhérence.
   function ribbed(P1, P2, r, mat, group) {
-    if (lite()) {   // barre lisse : quelques dizaines de triangles au lieu de plusieurs dizaines de milliers
-      const d0 = P2.clone().sub(P1), m0 = new THREE.Mesh(new THREE.CylinderGeometry(r, r, d0.length(), 10, 1, false), mat);
+    if (lite()) {   // interface allégée : cylindre simple, les nervures sont une texture de relief partagée (aucune géométrie en plus)
+      const d0 = P2.clone().sub(P1), l0 = d0.length(), g0 = new THREE.CylinderGeometry(r, r, l0, 12, 1, false);
+      const uv = g0.attributes.uv, n0 = Math.max(1, Math.round(l0 / Math.max(1.4 * r, 0.006)));   // même pas des verrous qu'en vue détaillée
+      for (let i = 0; i < 26; i++) uv.setY(i, uv.getY(i) * n0);                                    // 26 premiers sommets = surface latérale
+      const m0 = new THREE.Mesh(g0, ribMat(mat));
       m0.position.copy(P1).addScaledVector(d0, 0.5); m0.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d0.normalize()); group.add(m0); return;
     }
     const d = P2.clone().sub(P1), len = d.length(), pitch = Math.max(1.4 * r, 0.006);   // pas des verrous ≈ 0,7 ϕ
