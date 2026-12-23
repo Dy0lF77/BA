@@ -906,7 +906,11 @@ async function sync() {
   if (!shown()) { if (api) api.hide(); return; }
   if (!api) {
     if (starting) return; starting = true;
-    try { api = await start3d(); } catch (e) { console.error(e); api = { show() {}, hide() {} }; }
+    try { api = await start3d(); } catch (e) {
+      console.error(e);
+      $("stage3d").innerHTML = '<p class="nogl">La vue 3D n\'a pas pu se charger. Vérifiez votre connexion, puis rechargez la page. Le calcul, lui, reste valable.</p>';
+      api = { show() {}, hide() {} };
+    }
     starting = false;
     if (!shown()) return;
   }
