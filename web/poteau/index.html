@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="../favicon.png" type="image/png">
 <title>Calculette BA · Poteau</title>
-<meta name="description" content="Calculette BA : dimensionnement d'un poteau en compression centrée selon l'Eurocode 2 et la méthode simplifiée des Recommandations professionnelles, avec note de calcul.">
+<meta name="description" content="Calculette BA : dimensionnement d'un poteau en compression centrée selon l'Eurocode 2 et la méthode simplifiée des Recommandations professionnelles, avec longueur de recouvrement et note de calcul.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Lato:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;500&display=swap">
@@ -70,6 +70,7 @@ h1 span{color:var(--accent)}
 fieldset{border:0; border-bottom:1px solid var(--line); margin:0; padding:14px 18px 18px; display:grid; grid-template-columns:1fr 1fr; gap:12px 14px}
 fieldset:last-of-type{border-bottom:0}
 legend{font-family:var(--f-mono); font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:var(--rebar); padding:14px 0 0; float:left; width:100%; grid-column:1/-1}
+[hidden]{display:none !important}
 .field{display:flex; flex-direction:column; gap:4px; min-width:0}
 .field.full{grid-column:1/-1}
 .field label{font-size:13.5px; line-height:1.3}
@@ -95,9 +96,12 @@ legend{font-family:var(--f-mono); font-size:11px; letter-spacing:.12em; text-tra
 .method{display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; padding:10px 18px; border-bottom:1px solid var(--line); font-size:14px}
 .method .chip{white-space:normal; max-width:100%}
 .method b{font-family:var(--f-mono); font-weight:500; font-size:13px; color:var(--accent)}
-.answer{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); border-bottom:1px solid var(--line)}
+.answer{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); border-bottom:1px solid var(--line)}
 .answer > div{padding:14px 18px; border-right:1px solid var(--line); min-width:0; display:flex; flex-direction:column; gap:2px}
-.answer > div:last-child{border-right:0}
+.answer > div:nth-child(even){border-right:0}
+.answer > div:nth-child(-n+2){border-bottom:1px solid var(--line)}
+.preset{margin:0; padding:10px 18px; border-bottom:1px solid var(--line); font-size:14px; line-height:1.45}
+.rounding{margin:0; padding:10px 18px; border-bottom:1px solid var(--line); font-size:13.5px; line-height:1.5; color:var(--muted)}
 .answer .k{font-family:var(--f-mono); font-size:10.5px; letter-spacing:.12em; text-transform:uppercase; color:var(--muted)}
 .answer .v{font-family:var(--f-display); font-size:clamp(26px,3.2vw,34px); font-weight:700; line-height:1.05; color:var(--accent)}
 .answer .s{font-family:var(--f-mono); font-size:12px; color:var(--muted)}
@@ -248,20 +252,21 @@ html.app #print, html.app footer{display:none}
       <div class="head-text">
         <a class="back" href="https://calculette.mhenni.tn/">← Toutes les calculettes</a>
         <h1>Calculette <span>Poteau</span></h1>
-        <p class="lede">Poteau en compression centrée : élancement, armatures longitudinales et transversales, vérification à l'ELS. Eurocode 2 si l'élancement le permet, méthode simplifiée des Recommandations professionnelles sinon.</p>
+        <p class="lede">Poteau en compression centrée : élancement, armatures longitudinales et transversales, recouvrement, vérification à l'ELS. Méthode simplifiée des Recommandations professionnelles pour tout poteau, court ou élancé.</p>
       </div>
     </div>
     <dl class="cartouche">
       <div class="cell"><dt>Norme</dt><dd>EN 1992-1-1</dd></div>
       <div class="cell"><dt>Élément</dt><dd>Poteau contreventé</dd></div>
       <div class="cell"><dt>Vérifications</dt><dd>ELU · ELS · dispositions</dd></div>
-      <div class="cell"><dt>Outil</dt><dd>BA-02 · v1 · 2026</dd></div>
+      <div class="cell"><dt>Outil</dt><dd>BA-02 · v2 · 2026</dd></div>
     </dl>
   </header>
 
   <div class="main">
     <form class="panel inputs" id="form" autocomplete="off" onsubmit="return false">
       <div class="panel-title"><h2>Données</h2><span class="ref">A.1</span></div>
+      <p class="preset" id="preset" hidden></p>
 
       <fieldset>
         <legend>Section</legend>
@@ -272,7 +277,12 @@ html.app #print, html.app footer{display:none}
         <div class="field" data-shape="rect"><label for="b">Petit côté b</label><div class="in"><input id="b" type="number" inputmode="decimal" min="15" max="150" step="1" value="25"><span class="u">cm</span></div></div>
         <div class="field" data-shape="rect"><label for="h">Grand côté h</label><div class="in"><input id="h" type="number" inputmode="decimal" min="15" max="200" step="1" value="25"><span class="u">cm</span></div></div>
         <div class="field" data-shape="circ" hidden><label for="D">Diamètre D</label><div class="in"><input id="D" type="number" inputmode="decimal" min="15" max="200" step="1" value="40"><span class="u">cm</span></div></div>
-        <div class="field"><label for="c">Enrobage des cadres c</label><div class="in"><input id="c" type="number" inputmode="decimal" min="1" max="10" step="0.5" value="3"><span class="u">cm</span></div></div>
+        <div class="seg" role="group" aria-label="Position des armatures">
+          <button type="button" id="cov-c" aria-pressed="true">Enrobage</button>
+          <button type="button" id="cov-dp" aria-pressed="false">Distance d′</button>
+        </div>
+        <div class="field" data-cov="c"><label for="c">Enrobage des cadres c<sub>nom</sub></label><div class="in"><input id="c" type="number" inputmode="decimal" min="1" max="10" step="0.1" value="3"><span class="u">cm</span></div></div>
+        <div class="field" data-cov="dp" hidden><label for="dp">Axe des armatures d′</label><div class="in"><input id="dp" type="number" inputmode="decimal" min="1" max="15" step="0.1" value="4.4"><span class="u">cm</span></div></div>
       </fieldset>
 
       <fieldset>
@@ -309,7 +319,7 @@ html.app #print, html.app footer{display:none}
         <div class="field"><label for="concrete">Béton</label><div class="in"><select id="concrete">
           <option>C20/25</option><option selected>C25/30</option><option>C30/37</option><option>C35/45</option><option>C40/50</option><option>C45/55</option><option>C50/60</option>
         </select></div></div>
-        <div class="field"><label for="steel">Acier</label><div class="in"><select id="steel"><option value="400">B400 (S400)</option><option value="500" selected>B500 (S500)</option></select></div></div>
+        <div class="field"><label for="steel">Acier</label><div class="in"><select id="steel"><option value="400">S 400</option><option value="500" selected>S 500 B</option></select></div></div>
         <div class="field"><label for="gc">γ<sub>c</sub> béton</label><div class="in"><input id="gc" type="number" inputmode="decimal" min="1" step="0.05" value="1.5"></div></div>
         <div class="field"><label for="gs">γ<sub>s</sub> acier</label><div class="in"><input id="gs" type="number" inputmode="decimal" min="1" step="0.05" value="1.15"></div></div>
         <div class="field full"><label for="exposure">Classe d'exposition</label><div class="in"><select id="exposure">
@@ -329,10 +339,10 @@ html.app #print, html.app footer{display:none}
       <fieldset>
         <legend>Armatures</legend>
         <div class="field"><label for="phi">Barres longitudinales</label><div class="in"><select id="phi">
-          <option value="10">HA10</option><option value="12">HA12</option><option value="14">HA14</option><option value="16" selected>HA16</option><option value="20">HA20</option><option value="25">HA25</option><option value="32">HA32</option>
+          <option value="10">HA 10</option><option value="12">HA 12</option><option value="14">HA 14</option><option value="16" selected>HA 16</option>
         </select></div></div>
         <div class="field"><label for="stirrup">Cadres</label><div class="in"><select id="stirrup">
-          <option value="RL6">RL ϕ6</option><option value="HA6" selected>HA6</option><option value="RL8">RL ϕ8</option><option value="HA8">HA8</option><option value="HA10">HA10</option>
+          <option value="RL6" selected>RL ϕ6</option><option value="RL8">RL ϕ8</option><option value="HA6">HA 6</option><option value="HA8">HA 8</option>
         </select></div></div>
       </fieldset>
       <div class="calc-bar"><ul class="warnings" id="form-errors" aria-live="polite"></ul><button type="button" class="btn-calc" id="calc">Calculer</button></div>
@@ -377,6 +387,7 @@ html.app #print, html.app footer{display:none}
       <h2>Note de calcul</h2>
       <button type="button" class="btn no-print" id="print" hidden>Imprimer la note</button>
     </div>
+    <p class="rounding">L'outil calcule sans arrondi intermédiaire. À la main, on arrondit à chaque étape : un écart de quelques centièmes de cm² sur A<sub>s</sub> est normal.</p>
     <div class="table-wrap"><table id="note"><thead><tr><th>Grandeur</th><th>Formule</th><th style="text-align:right">Valeur</th></tr></thead><tbody></tbody></table></div>
   </section>
 
@@ -384,13 +395,14 @@ html.app #print, html.app footer{display:none}
     <div class="panel-title"><h2>Méthode et hypothèses</h2><span class="ref">A.4</span></div>
     <div class="help">
       <ul>
-        <li><strong>λ ≤ λ<sub>lim</sub></strong> : effets du second ordre négligés, résistance de la section N<sub>Rd</sub> = A<sub>c</sub> f<sub>cd</sub> + A<sub>s</sub> σ<sub>s</sub>, avec σ<sub>s</sub> = min(f<sub>yd</sub> ; E<sub>s</sub> ε<sub>c2</sub>) (pivot C, ε<sub>c2</sub> = 2 ‰).</li>
-        <li><strong>λ<sub>lim</sub> &lt; λ ≤ 120</strong> : méthode simplifiée des Recommandations professionnelles, N<sub>Rd</sub> = k<sub>h</sub> k<sub>s</sub> α (A<sub>c</sub> f<sub>cd</sub> + A<sub>s</sub> f<sub>yd</sub>), avec itération sur k<sub>h</sub> (départ ρ = 1 %).</li>
-        <li><strong>λ &gt; 120</strong> : hors domaine des méthodes simplifiées ; il faut redimensionner la section.</li>
-        <li>λ<sub>lim</sub> = 20 A B C / √n avec les valeurs par défaut A = 0,7, B = 1,1, C = 0,7.</li>
+        <li><strong>Tout poteau, court ou élancé (λ ≤ 120)</strong> : méthode simplifiée des Recommandations professionnelles, N<sub>Rd</sub> = k<sub>h</sub> k<sub>s</sub> α (A<sub>c</sub> f<sub>cd</sub> + A<sub>s</sub> f<sub>yd</sub>), avec itération sur k<sub>h</sub> (départ ρ = 1 %). Les coefficients α et k<sub>h</sub> couvrent l'excentricité minimale e<sub>0</sub>.</li>
+        <li><strong>Pivot C</strong> : N<sub>Rd,th</sub> = A<sub>c</sub> f<sub>cd</sub> + A<sub>s</sub> σ<sub>s</sub>, avec σ<sub>s</sub> = min(f<sub>yd</sub> ; E<sub>s</sub> ε<sub>c2</sub>) et ε<sub>c2</sub> = 2 ‰. Cette valeur ignore e<sub>0</sub> : c'est une borne théorique, elle ne sert jamais à dimensionner.</li>
+        <li><strong>λ<sub>lim</sub> = 20 A B C / √n</strong>, valeurs par défaut A = 0,7, B = 1,1, C = 0,7 : donné pour information. Si λ ≤ λ<sub>lim</sub>, les effets du second ordre sont négligeables, mais e<sub>0</sub> demeure.</li>
+        <li><strong>λ &gt; 120</strong> : hors domaine de la méthode simplifiée ; il faut redimensionner la section.</li>
         <li>Section rectangulaire : élancement calculé dans les deux directions, la plus défavorable est retenue.</li>
-        <li>d′ = c + ϕ<sub>t</sub> + ϕ<sub>l</sub>/2 ; condition de validité d′ ≤ min(0,30 h ; 100 mm).</li>
-        <li>ELS : σ<sub>c</sub> ≈ N / (A<sub>c</sub> + (n − 1) A<sub>s</sub>), n = 15 ; 0,6 f<sub>ck</sub> (caractéristique, classes XD et XS) et 0,45 f<sub>ck</sub> (quasi-permanent).</li>
+        <li>d′ = c<sub>nom</sub> + ϕ<sub>t</sub> + ϕ<sub>l</sub>/2, calculé ou saisi ; condition de validité d′ ≤ min(0,30 h ; 100 mm).</li>
+        <li>ELS : σ<sub>c</sub> ≈ N / (A<sub>c</sub> + (α<sub>e</sub> − 1) A<sub>s</sub>), α<sub>e</sub> = 15 ; 0,6 f<sub>ck</sub> (caractéristique, classes XD et XS) et 0,45 f<sub>ck</sub> (quasi-permanent).</li>
+        <li>Recouvrement : barres toujours comprimées, toutes jointes dans la même section (α<sub>6</sub> = 1,5), bonnes conditions d'adhérence (η<sub>1</sub> = η<sub>2</sub> = 1). l<sub>0</sub> = max(α<sub>6</sub> l<sub>b,rqd</sub> ; 15 ϕ ; 200 mm), arrondie aux 5 cm supérieurs.</li>
       </ul>
       <p><strong>Non traité :</strong> flexion composée, poteaux non contreventés au sens de l'analyse globale, zones sismiques (Eurocode 8).</p>
       <p style="color:var(--muted)">Outil pédagogique conforme au chapitre « Compression centrée » du cours de béton armé. Il ne remplace pas une note de calcul vérifiée par un ingénieur.</p>
@@ -410,16 +422,18 @@ html.app #print, html.app footer{display:none}
   const NS = "http://www.w3.org/2000/svg";
   const fr = (x, n = 2) => Number.isFinite(x) ? x.toLocaleString("fr-FR", { minimumFractionDigits: n, maximumFractionDigits: n }) : "—";
   const CMIN_DUR = { XC1: 15, XC2: 25, XC3: 25, XC4: 30, XD1: 35, XD2: 40, XD3: 45, XS1: 35, XS2: 40, XS3: 45 };
-  const STIRRUPS = { RL6: { d: 6, label: "RL ϕ6" }, HA6: { d: 6, label: "HA6" }, RL8: { d: 8, label: "RL ϕ8" }, HA8: { d: 8, label: "HA8" }, HA10: { d: 10, label: "HA10" } };
-  let shape = "rect", mode = "gq";
+  const STIRRUPS = { RL6: { d: 6, label: "RL ϕ6" }, HA6: { d: 6, label: "HA 6" }, RL8: { d: 8, label: "RL ϕ8" }, HA8: { d: 8, label: "HA 8" } };
+  const FCTK = { 20: 1.5, 25: 1.8, 30: 2.0, 35: 2.2, 40: 2.5, 45: 2.7, 50: 2.9 }; // f_ctk,0,05 (MPa), EC2 tableau 3.1
+  let shape = "rect", mode = "gq", cov = "c";
 
   function read() {
     const n = (id) => parseFloat(String($(id).value).replace(",", "."));
+    const phi = n("phi"), dp = n("dp"), add = (STIRRUPS[$("stirrup").value].d + phi / 2) / 10; // cm
     return {
-      b: n("b"), h: n("h"), D: n("D"), c: n("c"), l: n("l"), support: $("support").value, k1: n("k1"), k2: n("k2"),
+      cov, dp, b: n("b"), h: n("h"), D: n("D"), c: cov === "dp" ? Math.round((dp - add) * 1000) / 1000 : n("c"), l: n("l"), support: $("support").value, k1: n("k1"), k2: n("k2"),
       ng: n("ng"), nq: n("nq"), psi2: n("psi2"), ned: n("ned"), unit: $("unit").value,
       fck: parseInt($("concrete").value.slice(1), 10), fyk: n("steel"), gc: n("gc"), gs: n("gs"), exposure: $("exposure").value,
-      phi: n("phi"), stirrup: $("stirrup").value
+      phi, stirrup: $("stirrup").value
     };
   }
 
@@ -430,7 +444,8 @@ html.app #print, html.app footer{display:none}
       chk("b", I.b >= 15 && I.b <= 150, "Le petit côté b doit être compris entre 15 et 150 cm.");
       chk("h", I.h >= 15 && I.h <= 200 && I.h >= I.b, "Le grand côté h doit être compris entre 15 et 200 cm et au moins égal à b.");
     } else chk("D", I.D >= 15 && I.D <= 200, "Le diamètre doit être compris entre 15 et 200 cm.");
-    chk("c", I.c >= 1 && I.c <= 10, "L'enrobage doit être compris entre 1 et 10 cm.");
+    if (cov === "dp") chk("dp", I.c >= 1 && I.c <= 10, "Avec ces barres et ces cadres, d′ doit laisser un enrobage compris entre 1 et 10 cm.");
+    else chk("c", I.c >= 1 && I.c <= 10, "L'enrobage doit être compris entre 1 et 10 cm.");
     chk("l", I.l >= 0.5 && I.l <= 20, "La hauteur libre doit être comprise entre 0,5 et 20 m.");
     if (I.support === "k") { chk("k1", I.k1 >= 0, "k₁ doit être positif."); chk("k2", I.k2 >= 0, "k₂ doit être positif."); }
     chk("gc", I.gc >= 1 && I.gc <= 2, "γc doit être compris entre 1 et 2.");
@@ -476,7 +491,10 @@ html.app #print, html.app footer{display:none}
     row("f<sub>cd</sub>", "α<sub>cc</sub> f<sub>ck</sub> / γ<sub>c</sub>", fr(fcd) + " MPa");
     row("f<sub>yd</sub>", "f<sub>yk</sub> / γ<sub>s</sub>", fr(fyd) + " MPa");
     row("Aire de béton A<sub>c</sub>", circ ? "π D² / 4" : "b × h", fr(Ac / 100, 0) + " cm²");
-    row("Distance d′", "c + ϕ<sub>t</sub> + ϕ<sub>l</sub>/2", fr(dprime / 10, 1) + " cm");
+    if (I.cov === "dp") {
+      row("Distance d′", "saisie", fr(dprime / 10, 1) + " cm");
+      row("Enrobage des cadres c", "d′ − ϕ<sub>t</sub> − ϕ<sub>l</sub>/2", fr(I.c, 1) + " cm");
+    } else row("Distance d′", "c<sub>nom</sub> + ϕ<sub>t</sub> + ϕ<sub>l</sub>/2", fr(dprime / 10, 1) + " cm");
 
     // 3. Élancement
     sec("3 · Élancement");
@@ -507,47 +525,39 @@ html.app #print, html.app footer{display:none}
     row("Élancement limite λ<sub>lim</sub>", "20 A B C / √n ≈ 10,8 / √n", "<b>" + fr(lamLim, 1) + "</b>");
 
     // 4. Armatures longitudinales
-    let method, As_req, alpha = NaN, kh = NaN, ks = 1, kh0 = NaN;
-    const tooSlender = lambda > 120;
+    // Règle du cours : tout poteau, court ou élancé, par la méthode simplifiée ; le pivot C n'est qu'une borne théorique.
+    const tooSlender = lambda > 120, method = tooSlender ? "out" : "rp";
+    row("Second ordre", lambda <= lamLim ? "λ ≤ λ<sub>lim</sub> ; l'excentricité e<sub>0</sub> demeure" : "λ > λ<sub>lim</sub>", lambda <= lamLim ? "négligeable" : "à prendre en compte");
+    let As_req, alpha, kh, ks, kh0;
     sec("4 · Armatures longitudinales (ELU)");
-    if (lambda <= lamLim) {
-      method = "ec2";
-      As_req = (NEd * 1000 - Ac * fcd) / sigS;
-      row("Méthode", "λ ≤ λ<sub>lim</sub> : second ordre négligé", "EC2, section seule");
-      row("Contrainte des aciers σ<sub>s</sub>", "min(f<sub>yd</sub> ; E<sub>s</sub> ε<sub>c2</sub>)", fr(sigS, 1) + " MPa");
-      row("A<sub>c</sub> f<sub>cd</sub>", "", fr(Ac * fcd / 1000, 0) + " kN");
-      row("Section requise A<sub>s</sub>", "(N<sub>Ed</sub> − A<sub>c</sub> f<sub>cd</sub>) / σ<sub>s</sub>", (As_req > 0 ? fr(As_req / 100) + " cm²" : "≤ 0 : béton seul suffisant"));
-    } else {
-      method = tooSlender ? "out" : "rp";
-      const h_m = dmin / 100, delta = dprime / (dmin * 10);
-      if (circ) alpha = lambda <= 60 ? 0.84 / (1 + Math.pow(lambda / 52, 2)) : Math.pow(27 / lambda, 1.24);
-      else alpha = lambda <= 60 ? 0.86 / (1 + Math.pow(lambda / 62, 2)) : Math.pow(32 / lambda, 1.3);
-      ks = (I.fyk > 500 && lambda > 40) ? 1.6 - 0.6 * I.fyk / 500 : 1;
-      const khOf = (rho) => circ ? (h_m < 0.6 ? (0.70 + 0.5 * h_m) * (1 - 8 * rho * delta) : 1)
-                                 : (h_m < 0.5 ? (0.75 + 0.5 * h_m) * (1 - 6 * rho * delta) : 1);
-      let rho = 0.01; kh0 = khOf(rho); kh = kh0;
-      for (let k = 0; k < 6; k++) {
-        As_req = (NEd * 1000 / (kh * ks * alpha) - Ac * fcd) / fyd;
-        const r = Math.max(As_req, 0) / Ac;
-        const nk = khOf(r);
-        if (Math.abs(nk - kh) < 1e-5) { rho = r; break; }
-        kh = nk; rho = r;
-      }
-      row("Méthode", "λ > λ<sub>lim</sub> : Recommandations professionnelles", tooSlender ? "hors domaine (λ > 120)" : "méthode simplifiée");
-      row("Coefficient α", circ ? (lambda <= 60 ? "0,84 / (1 + (λ/52)²)" : "(27/λ)<sup>1,24</sup>") : (lambda <= 60 ? "0,86 / (1 + (λ/62)²)" : "(32/λ)<sup>1,3</sup>"), fr(alpha, 3));
-      row("Coefficient k<sub>s</sub>", "1,6 − 0,6 f<sub>yk</sub>/500 si f<sub>yk</sub> > 500 et λ > 40", fr(ks, 2));
-      row("δ", "d′ / " + (circ ? "D" : "b"), fr(delta, 3));
-      if (dmin < (circ ? 60 : 50)) {
-        row("k<sub>h</sub> (ρ = 1 %)", circ ? "(0,70 + 0,5 D)(1 − 8 ρ δ)" : "(0,75 + 0,5 b)(1 − 6 ρ δ)", fr(kh0, 3));
-        row("k<sub>h</sub> après itération", "ρ = A<sub>s</sub> / A<sub>c</sub> = " + fr(rho * 100, 2) + " %", fr(kh, 3));
-      } else row("Coefficient k<sub>h</sub>", circ ? "D ≥ 0,60 m" : "b ≥ 0,50 m", "1,000");
-      row("A<sub>c</sub> f<sub>cd</sub>", "", fr(Ac * fcd / 1000, 0) + " kN");
-      row("N<sub>Ed</sub> / (k<sub>h</sub> k<sub>s</sub> α)", "", fr(NEd / (kh * ks * alpha), 0) + " kN");
-      row("Section requise A<sub>s</sub>", "(N<sub>Ed</sub>/(k<sub>h</sub> k<sub>s</sub> α) − A<sub>c</sub> f<sub>cd</sub>) / f<sub>yd</sub>", (As_req > 0 ? fr(As_req / 100) + " cm²" : "≤ 0 : béton seul suffisant"));
-      if (dprime > Math.min(0.30 * dmin * 10, 100)) W.push(["warn", `d′ = ${fr(dprime / 10, 1)} cm dépasse min(0,30 ${circ ? "D" : "b"} ; 10 cm) : la méthode simplifiée sort de son domaine de validité.`]);
-      if (I.fck > 50) W.push(["warn", "La méthode simplifiée est validée jusqu'au C50/60."]);
+    const h_m = dmin / 100, delta = dprime / (dmin * 10);
+    if (circ) alpha = lambda <= 60 ? 0.84 / (1 + Math.pow(lambda / 52, 2)) : Math.pow(27 / lambda, 1.24);
+    else alpha = lambda <= 60 ? 0.86 / (1 + Math.pow(lambda / 62, 2)) : Math.pow(32 / lambda, 1.3);
+    ks = (I.fyk > 500 && lambda > 40) ? 1.6 - 0.6 * I.fyk / 500 : 1;
+    const khOf = (rho) => circ ? (h_m < 0.6 ? (0.70 + 0.5 * h_m) * (1 - 8 * rho * delta) : 1)
+                               : (h_m < 0.5 ? (0.75 + 0.5 * h_m) * (1 - 6 * rho * delta) : 1);
+    let rho = 0.01; kh0 = khOf(rho); kh = kh0;
+    for (let k = 0; k < 6; k++) {
+      As_req = (NEd * 1000 / (kh * ks * alpha) - Ac * fcd) / fyd;
+      const r = Math.max(As_req, 0) / Ac;
+      const nk = khOf(r);
+      if (Math.abs(nk - kh) < 1e-5) { rho = r; break; }
+      kh = nk; rho = r;
     }
-    if (tooSlender) W.push(["bad", `λ = ${fr(lambda, 1)} > 120 : hors domaine des méthodes simplifiées. Augmentez la section ou réduisez la longueur de flambement.`]);
+    row("Méthode", "tout poteau : Recommandations professionnelles", tooSlender ? "hors domaine (λ > 120)" : "méthode simplifiée");
+    row("Coefficient α", circ ? (lambda <= 60 ? "0,84 / (1 + (λ/52)²)" : "(27/λ)<sup>1,24</sup>") : (lambda <= 60 ? "0,86 / (1 + (λ/62)²)" : "(32/λ)<sup>1,3</sup>"), fr(alpha, 3));
+    row("Coefficient k<sub>s</sub>", "1,6 − 0,6 f<sub>yk</sub>/500 si f<sub>yk</sub> > 500 et λ > 40", fr(ks, 2));
+    row("δ", "d′ / " + (circ ? "D" : "b"), fr(delta, 3));
+    if (dmin < (circ ? 60 : 50)) {
+      row("k<sub>h</sub> (ρ = 1 %)", circ ? "(0,70 + 0,5 D)(1 − 8 ρ δ)" : "(0,75 + 0,5 b)(1 − 6 ρ δ)", fr(kh0, 3));
+      row("k<sub>h</sub> après itération", "ρ = A<sub>s</sub> / A<sub>c</sub> = " + fr(rho * 100, 2) + " %", fr(kh, 3));
+    } else row("Coefficient k<sub>h</sub>", circ ? "D ≥ 0,60 m" : "b ≥ 0,50 m", "1,000");
+    row("A<sub>c</sub> f<sub>cd</sub>", "", fr(Ac * fcd / 1000, 0) + " kN");
+    row("N<sub>Ed</sub> / (k<sub>h</sub> k<sub>s</sub> α)", "", fr(NEd / (kh * ks * alpha), 0) + " kN");
+    row("Section requise A<sub>s</sub>", "(N<sub>Ed</sub>/(k<sub>h</sub> k<sub>s</sub> α) − A<sub>c</sub> f<sub>cd</sub>) / f<sub>yd</sub>", (As_req > 0 ? fr(As_req / 100) + " cm²" : "≤ 0 : béton seul suffisant"));
+    if (dprime > Math.min(0.30 * dmin * 10, 100)) W.push(["warn", `d′ = ${fr(dprime / 10, 1)} cm dépasse min(0,30 ${circ ? "D" : "b"} ; 10 cm) : la méthode simplifiée sort de son domaine de validité.`]);
+    if (I.fck > 50) W.push(["warn", "La méthode simplifiée est validée jusqu'au C50/60."]);
+    if (tooSlender) W.push(["bad", `λ = ${fr(lambda, 1)} > 120 : hors domaine de la méthode simplifiée. Augmentez la section ou réduisez la longueur de flambement.`]);
     else if (lambda > 50) W.push(["warn", `λ = ${fr(lambda, 1)} : en pratique, on cherche à rester sous λ ≈ 50 pour les poteaux de bâtiment.`]);
 
     const AsMin = Math.max(0.10 * NEd * 1000 / fyd, 0.002 * Ac);
@@ -568,7 +578,11 @@ html.app #print, html.app footer{display:none}
     if (!circ && n % 2) n++;
     const AsReal = n * Aphi;
     row("Nombre minimal de barres", circ ? "6 en pratique (4 selon EC2)" : "une par angle", String(nMin));
-    row("Barres retenues", "⌈A<sub>s</sub> / (π ϕ² / 4)⌉" + (circ ? "" : ", nombre pair"), `<b>${n} HA${phiL}</b> = ${fr(AsReal / 100)} cm²`);
+    row("Barres retenues", "⌈A<sub>s</sub> / (π ϕ² / 4)⌉" + (circ ? "" : ", nombre pair"), `<b>${n} HA ${phiL}</b> = ${fr(AsReal / 100)} cm²`);
+    const NRd = khOf(AsReal / Ac) * ks * alpha * (Ac * fcd + AsReal * fyd) / 1000, NRdth = (Ac * fcd + AsReal * sigS) / 1000;
+    row("Effort résistant N<sub>Rd</sub>", "k<sub>h</sub> k<sub>s</sub> α (A<sub>c</sub> f<sub>cd</sub> + A<sub>s</sub> f<sub>yd</sub>)", `<b>${fr(NRd, 0)}</b> kN`);
+    row("Pivot C, borne théorique N<sub>Rd,th</sub>", "A<sub>c</sub> f<sub>cd</sub> + A<sub>s</sub> σ<sub>s</sub>, σ<sub>s</sub> = " + fr(sigS, 0) + " MPa", fr(NRdth, 0) + " kN");
+    if (!tooSlender && NRd < NEd - 1e-6) W.push(["bad", `NRd = ${fr(NRd, 0)} kN < NEd = ${fr(NEd, 0)} kN : augmentez la section.`]);
     let kx = 0, ky = 0, needPins = false, faceGap = 0, holdX = [], holdY = [];
     if (!circ) {
       const extra = (n - 4) / 2;
@@ -613,23 +627,36 @@ html.app #print, html.app footer{display:none}
     const zone = dmax;                               // cm
     row("Diamètre minimal ϕ<sub>t</sub>", "max(ϕ<sub>l</sub>/4 ; 6 mm)", fr(phiTmin, 0) + " mm → " + st.label);
     row("Espacement maximal s<sub>cl,t,max</sub>", `min(20 ϕ<sub>l</sub> ; ${circ ? "D" : "b"} ; 400 mm)`, fr(sMax / 10, 1) + " cm");
-    row("Espacement en zone courante", "arrondi à 5 cm inférieur", `<b>${s} cm</b>`);
-    row("Espacement aux extrémités", "0,6 s<sub>cl,t,max</sub>", `<b>${sEnd} cm</b> sur ${fr(zone, 0)} cm`);
+    row("Espacement s en zone courante", "arrondi à 5 cm inférieur", `<b>${s} cm</b>`);
+    row("Espacement s aux extrémités", "0,6 s<sub>cl,t,max</sub>", `<b>${sEnd} cm</b> sur ${fr(zone, 0)} cm`);
     if (st.d < phiTmin) W.push(["warn", `Cadres ${st.label} trop fins : ϕt doit être au moins ${fr(phiTmin, 0)} mm.`]);
-    if (phiL > 14) W.push(["info", `ϕl > 14 mm : espacement réduit à ${sEnd} cm aussi dans les zones de recouvrement (au moins 3 cours de cadres).`]);
 
-    // 8. ELS
-    sec("8 · Vérification à l'ELS");
+    // 8. Recouvrement au-dessus du plancher : barres toujours comprimées, 100 % dans la même section
+    sec("8 · Recouvrement des barres longitudinales");
+    const fctd = Math.min(FCTK[I.fck], 3.1) / I.gc, fbd = 2.25 * fctd;
+    const Fs = Math.max(As_req, 0) * fyd, sigSd = Fs / AsReal, lbrqd = phiL / 4 * sigSd / fbd;
+    const lapCalc = Math.max(1.5 * lbrqd, 15 * phiL, 200), lap = Math.ceil(lapCalc / 50 - 1e-9) * 5; // mm, puis cm
+    row("Contrainte d'adhérence f<sub>bd</sub>", "2,25 η<sub>1</sub> η<sub>2</sub> f<sub>ctd</sub>, f<sub>ctd</sub> = f<sub>ctk,0,05</sub>/γ<sub>c</sub>", fr(fbd) + " MPa");
+    row("Effort des aciers F<sub>s</sub>", "N<sub>Ed</sub>/(k<sub>h</sub> k<sub>s</sub> α) − A<sub>c</sub> f<sub>cd</sub>", As_req > 0 ? fr(Fs / 1000, 0) + " kN" : "≤ 0 : pris nul");
+    row("Contrainte σ<sub>sd</sub>", "F<sub>s</sub> / A<sub>s,prov</sub>", fr(sigSd, 0) + " MPa");
+    row("Ancrage de référence l<sub>b,rqd</sub>", "(ϕ/4)(σ<sub>sd</sub>/f<sub>bd</sub>)", fr(lbrqd, 0) + " mm");
+    row("Longueur de recouvrement l<sub>0</sub>", "max(1,5 l<sub>b,rqd</sub> ; 15 ϕ ; 200 mm)", `${fr(lapCalc, 0)} mm → <b>${lap} cm</b>`);
+    row("Cadres sur le recouvrement", phiL > 14 ? "ϕ<sub>l</sub> > 14 mm : 0,6 s<sub>cl,t,max</sub>, au moins 3 nappes" : "ϕ<sub>l</sub> ≤ 14 mm : réduits seulement en zone d'extrémité", phiL > 14 || lap <= zone ? sEnd + " cm" : `${sEnd} cm, puis ${s} cm`);
+    if (phiL > 14) W.push(["info", `ϕl > 14 mm : cadres espacés de ${sEnd} cm sur tout le recouvrement (${lap} cm), avec au moins 3 nappes.`]);
+    if (lap > I.l * 100) W.push(["warn", "La longueur de recouvrement dépasse la hauteur libre du poteau."]);
+
+    // 9. ELS
+    sec("9 · Vérification à l'ELS");
     let sigCar = NaN, sigQp = NaN;
     const XDXS = /^X[DS]/.test(I.exposure);
     if (mode === "gq") {
       const den = Ac + 14 * AsReal;
       sigCar = Ncar * 1000 / den; sigQp = Nqp * 1000 / den;
-      row("σ<sub>c</sub> caractéristique", "N<sub>car</sub> / (A<sub>c</sub> + (n − 1) A<sub>s</sub>)", fr(sigCar) + " MPa");
+      row("σ<sub>c</sub> caractéristique", "N<sub>car</sub> / (A<sub>c</sub> + (α<sub>e</sub> − 1) A<sub>s</sub>)", fr(sigCar) + " MPa");
       row("Limite caractéristique", XDXS ? "0,6 f<sub>ck</sub> (classe " + I.exposure + ")" : "non requise (classe " + I.exposure + ")", XDXS ? fr(0.6 * I.fck, 1) + " MPa" : "—");
-      row("σ<sub>c</sub> quasi-permanente", "N<sub>qp</sub> / (A<sub>c</sub> + (n − 1) A<sub>s</sub>)", fr(sigQp) + " MPa");
+      row("σ<sub>c</sub> quasi-permanente", "N<sub>qp</sub> / (A<sub>c</sub> + (α<sub>e</sub> − 1) A<sub>s</sub>)", fr(sigQp) + " MPa");
       row("Limite quasi-permanente", "0,45 f<sub>ck</sub>", fr(0.45 * I.fck, 2) + " MPa");
-      row("σ<sub>s</sub> caractéristique", "n σ<sub>c</sub> ≤ 0,8 f<sub>yk</sub>", fr(15 * sigCar, 0) + " ≤ " + fr(0.8 * I.fyk, 0) + " MPa");
+      row("σ<sub>s</sub> caractéristique", "α<sub>e</sub> σ<sub>c</sub> ≤ 0,8 f<sub>yk</sub>, α<sub>e</sub> = 15", fr(15 * sigCar, 0) + " ≤ " + fr(0.8 * I.fyk, 0) + " MPa");
       if (XDXS && sigCar > 0.6 * I.fck) W.push(["bad", `ELS : σc = ${fr(sigCar, 1)} MPa > 0,6 fck = ${fr(0.6 * I.fck, 1)} MPa (classe ${I.exposure}).`]);
       if (sigQp > 0.45 * I.fck) W.push(["warn", `ELS : σc,qp = ${fr(sigQp, 1)} MPa > 0,45 fck : le fluage n'est plus linéaire.`]);
       if (15 * sigCar > 0.8 * I.fyk) W.push(["warn", `ELS : σs = ${fr(15 * sigCar, 0)} MPa > 0,8 fyk.`]);
@@ -638,14 +665,14 @@ html.app #print, html.app footer{display:none}
       W.push(["info", "Saisie directe de NEd : la vérification à l'ELS n'est pas faite."]);
     }
 
-    // 9. Enrobage
-    sec("9 · Enrobage");
+    // 10. Enrobage
+    sec("10 · Enrobage");
     const cdur = CMIN_DUR[I.exposure], cmin = Math.max(phiT, cdur, 10), cnom = cmin + 10;
     row("c<sub>min,dur</sub> (" + I.exposure + ", S4)", "tableau 4.4N", cdur + " mm");
     row("Enrobage nominal c<sub>nom</sub>", "max(ϕ<sub>t</sub> ; c<sub>min,dur</sub> ; 10) + 10 mm", cnom + " mm");
     if (I.c * 10 < cnom - 1e-9) W.push(["warn", `Enrobage insuffisant pour la classe ${I.exposure} : prévoir au moins ${fr(cnom / 10, 1)} cm.`]);
 
-    return { I, NEd, lambda, lamLim, method, alpha, kh, n, AsReal, AsRet, s, sEnd, zone, st, phiL, phiT, dprime, kx, ky, needPins, holdX, holdY, circ, W, N, l0, tooSlender };
+    return { I, NEd, NRd, lap, As_req, lambda, lamLim, method, alpha, kh, n, AsReal, AsRet, s, sEnd, zone, st, phiL, phiT, dprime, kx, ky, needPins, holdX, holdY, circ, W, N, l0, tooSlender };
   }
 
   /* ---------- Dessins ---------- */
@@ -702,7 +729,7 @@ html.app #print, html.app footer{display:none}
       dimH(svg, x0, x0 + w, y0 - 16, "h = " + fr(I.h, 0) + " cm");
       dimV(svg, x0 + w + 16, y0, y0 + hh, "b = " + fr(I.b, 0));
     }
-    text(svg, W / 2, H - 10, `${n} HA${phiL} · ${R.st.label}`, "middle", "svg-muted");
+    text(svg, W / 2, H - 10, `${n} HA ${phiL} · ${R.st.label}`, "middle", "svg-muted");
   }
 
   function drawElevation(R) {
@@ -717,16 +744,25 @@ html.app #print, html.app footer{display:none}
     const zone = Math.min(R.zone, I.l * 100 / 2);
     const ys = [];
     const add = (y) => { if (y >= top + 2 && y <= bot - 2) ys.push(y); };
-    for (let z = 5; z <= zone + 1e-6; z += R.sEnd) { add(top + z * sc); add(bot - z * sc); }
-    for (let z = zone + R.s; z < I.l * 100 - zone - 1e-6; z += R.s) add(top + z * sc);
+    // en pied, les cadres resserrés couvrent aussi le recouvrement si ϕl > 14 mm
+    const foot = Math.min(Math.max(R.zone, R.phiL > 14 ? R.lap : 0), I.l * 100 - zone);
+    for (let z = 5; z <= zone + 1e-6; z += R.sEnd) add(top + z * sc);
+    for (let z = 5; z <= foot + 1e-6; z += R.sEnd) add(bot - z * sc);
+    for (let z = zone + R.s; z < I.l * 100 - foot - 1e-6; z += R.s) add(top + z * sc);
+    // barres en attente du plancher inférieur, sur la longueur de recouvrement
+    const yLap = bot - Math.min(R.lap, I.l * 100) * sc;
+    [x0 + 11, x0 + wcol - 11].forEach((x) => el("line", { x1: x, y1: yLap, x2: x, y2: bot + 10, class: "svg-ink", "stroke-width": 2 }, svg));
+    el("line", { x1: x0 - 12, y1: yLap, x2: x0 - 12, y2: bot, class: "svg-ink", "stroke-width": 1 }, svg);
+    [yLap, bot].forEach((y) => el("line", { x1: x0 - 16, y1: y, x2: x0 - 8, y2: y, class: "svg-ink", "stroke-width": 1 }, svg));
+    text(svg, x0 - 18, (yLap + bot) / 2, `l₀ = ${R.lap}`, "middle", "svg-fill-ink", { transform: `rotate(-90 ${x0 - 18} ${(yLap + bot) / 2})` });
     ys.forEach((y) => el("line", { x1: x0 + 4, y1: y, x2: x0 + wcol - 4, y2: y, class: "svg-stirrup", "stroke-width": 1.6 }, svg));
     const xd = x0 + wcol + 14;
-    const zEnd = zone * sc;
+    const zEnd = zone * sc, zFoot = foot * sc;
     el("line", { x1: xd, y1: top, x2: xd, y2: bot, class: "svg-line", "stroke-width": 1 }, svg);
-    [top, top + zEnd, bot - zEnd, bot].forEach((y) => el("line", { x1: xd - 4, y1: y, x2: xd + 4, y2: y, class: "svg-ink", "stroke-width": 1 }, svg));
-    text(svg, xd + 8, top + zEnd / 2 + 4, `e = ${R.sEnd} cm`, "start", "svg-fill-accent");
-    text(svg, xd + 8, bot - zEnd / 2 + 4, `e = ${R.sEnd} cm`, "start", "svg-fill-accent");
-    text(svg, xd + 8, (top + bot) / 2 + 4, `e = ${R.s} cm`, "start", "svg-fill-accent");
+    [top, top + zEnd, bot - zFoot, bot].forEach((y) => el("line", { x1: xd - 4, y1: y, x2: xd + 4, y2: y, class: "svg-ink", "stroke-width": 1 }, svg));
+    text(svg, xd + 8, top + zEnd / 2 + 4, `s = ${R.sEnd} cm`, "start", "svg-fill-accent");
+    text(svg, xd + 8, bot - zFoot / 2 + 4, `s = ${R.sEnd} cm`, "start", "svg-fill-accent");
+    text(svg, xd + 8, (top + zEnd + bot - zFoot) / 2 + 4, `s = ${R.s} cm`, "start", "svg-fill-accent");
     text(svg, 14, (top + bot) / 2, `l = ${fr(I.l, 2)} m`, "middle", "svg-muted", { transform: `rotate(-90 14 ${(top + bot) / 2})` });
   }
 
@@ -746,12 +782,13 @@ html.app #print, html.app footer{display:none}
     verdict.innerHTML = bad ? `<span class="chip bad">À revoir</span><span>Le poteau ne convient pas : voir ci-dessous.</span>`
       : warn ? `<span class="chip warn">À vérifier</span><span>${warn} point${warn > 1 ? "s" : ""} d'attention.</span>`
       : `<span class="chip ok">Vérifié</span><span>Résistance, dispositions constructives${mode === "gq" ? " et ELS" : ""} vérifiées.</span>`;
-    const mTxt = R.method === "ec2" ? "Eurocode 2 · section seule" : R.method === "rp" ? "Recommandations professionnelles · méthode simplifiée" : "Hors domaine";
-    method.innerHTML = `<span>λ = <b>${fr(R.lambda, 1)}</b> ${R.lambda <= R.lamLim ? "≤" : ">"} λ<sub>lim</sub> = <b>${fr(R.lamLim, 1)}</b></span><span class="chip ${R.method === "out" ? "bad" : R.method === "rp" ? "warn" : "ok"}">${mTxt}</span>`;
+    const mTxt = R.method === "rp" ? "Méthode simplifiée" : "Hors domaine";
+    method.innerHTML = `<span>λ = <b>${fr(R.lambda, 1)}</b> ${R.lambda <= R.lamLim ? "≤" : ">"} λ<sub>lim</sub> = <b>${fr(R.lamLim, 1)}</b></span><span class="chip ${R.method === "out" ? "bad" : "ok"}">${mTxt}</span><span>N<sub>Rd</sub> = <b>${fr(R.NRd, 0)}</b> kN ${R.NRd >= R.NEd ? "≥" : "<"} N<sub>Ed</sub> = <b>${fr(R.NEd, 0)}</b> kN</span>`;
     answer.innerHTML =
-      `<div><span class="k">Armatures longitudinales</span><span class="v">${R.n} HA${R.phiL}</span><span class="s">${fr(R.AsReal / 100)} cm² ≥ ${fr(R.AsRet / 100)} cm²</span></div>` +
+      `<div><span class="k">Armatures longitudinales</span><span class="v">${R.n} HA ${R.phiL}</span><span class="s">${fr(R.AsReal / 100)} cm² ≥ ${fr(R.AsRet / 100)} cm²</span></div>` +
       `<div><span class="k">Cadres · zone courante</span><span class="v">${R.s} cm</span><span class="s">${R.st.label}${R.needPins ? " + épingles" : ""}</span></div>` +
-      `<div><span class="k">Cadres · extrémités</span><span class="v">${R.sEnd} cm</span><span class="s">sur ${fr(R.zone, 0)} cm</span></div>`;
+      `<div><span class="k">Cadres · extrémités</span><span class="v">${R.sEnd} cm</span><span class="s">sur ${fr(R.zone, 0)} cm</span></div>` +
+      `<div><span class="k">Recouvrement des barres</span><span class="v">${R.lap} cm</span><span class="s">${R.phiL > 14 ? `cadres : ${R.sEnd} cm` : "au-dessus du plancher"}</span></div>`;
     const list = R.W.filter((w) => w[0] !== "info").concat(R.W.filter((w) => w[0] === "info"));
     warnings.innerHTML = list.length ? list.map(([lvl, t]) => `<li class="${lvl === "bad" ? "bad" : lvl === "info" ? "okline" : ""}">${t}</li>`).join("")
       : `<li class="okline">Sections d'acier, espacements, enrobage et contraintes conformes.</li>`;
@@ -770,6 +807,17 @@ html.app #print, html.app footer{display:none}
     mode = m;
     $("mode-gq").setAttribute("aria-pressed", m === "gq"); $("mode-ned").setAttribute("aria-pressed", m === "ned");
     document.querySelectorAll("[data-mode]").forEach((e) => { e.hidden = e.dataset.mode !== m; });
+    touch();
+  }
+  function setCov(m) {
+    if (m !== cov) { // l'autre grandeur reprend la même position des barres
+      const I = read(), add = (STIRRUPS[I.stirrup].d + I.phi / 2) / 10;
+      if (m === "dp" && Number.isFinite(I.c)) $("dp").value = Math.round((I.c + add) * 100) / 100;
+      if (m === "c" && Number.isFinite(I.c)) $("c").value = Math.round(I.c * 100) / 100;
+    }
+    cov = m;
+    $("cov-c").setAttribute("aria-pressed", m === "c"); $("cov-dp").setAttribute("aria-pressed", m === "dp");
+    document.querySelectorAll("[data-cov]").forEach((e) => { e.hidden = e.dataset.cov !== m; });
     touch();
   }
   function syncK() { document.querySelectorAll("[data-k]").forEach((e) => { e.hidden = $("support").value !== "k"; }); }
@@ -815,10 +863,31 @@ html.app #print, html.app footer{display:none}
   $("form").addEventListener("change", () => { syncK(); touch(); });
   $("shape-rect").addEventListener("click", () => setShape("rect"));
   $("shape-circ").addEventListener("click", () => setShape("circ"));
+  $("cov-c").addEventListener("click", () => setCov("c"));
+  $("cov-dp").addEventListener("click", () => setCov("dp"));
   $("mode-gq").addEventListener("click", () => setMode("gq"));
   $("mode-ned").addEventListener("click", () => setMode("ned"));
   try { if (window.self === window.top) { $("print").hidden = false; $("print").addEventListener("click", () => window.print()); } } catch (e) {}
-  syncK(); setLite(); setEtat("saisie");
+  // ---------- Données lues dans l'adresse (liens et QR codes des exercices) ----------
+  // Exemple : ?ch=4&ex=1&b=25&h=25&dp=4.2&l=3.2&appui=contrevente&ned=800&beton=C25/30&phi=16
+  // Les champs sont remplis, rien n'est calculé : l'étudiant clique lui-même sur « Calculer ».
+  function prefill() {
+    const q = new URLSearchParams(location.search); let used = false;
+    const APPUI = { contrevente: "0.7", "non-contrevente": "1", "bi-articule": "1.0001", "bi-encastre": "0.5", "encastre-articule": "0.70001", console: "2", k: "k" };
+    const pick = (id, v) => { if (v != null && [...$(id).options].some((o) => o.value === v)) { $(id).value = v; used = true; } };
+    const num = (id) => { const v = (q.get(id) || "").trim().replace(",", "."); if (!/^\d+(\.\d+)?$/.test(v)) return false; $(id).value = v; return used = true; };
+    pick("support", APPUI[q.get("appui")]); pick("concrete", q.get("beton")); pick("steel", q.get("acier"));
+    pick("phi", q.get("phi")); pick("stirrup", q.get("cadre")); pick("exposure", q.get("expo"));
+    const circ = num("D"); ["b", "h", "l", "k1", "k2", "psi2"].forEach(num);
+    if (circ) setShape("circ");
+    const c = num("c"); if (num("dp") && !c) { const v = $("dp").value; setCov("dp"); $("dp").value = v; }
+    const g = num("ng"), qq = num("nq"); if (num("ned") && !g && !qq) setMode("ned");
+    if (!used) return;
+    const ex = /^\d{1,2}$/.test(q.get("ex") || "") ? q.get("ex") : "", ch = /^\d{1,2}$/.test(q.get("ch") || "") ? q.get("ch") : "";
+    $("preset").textContent = `Données préremplies${ex ? ` : exercice ${ex}${ch ? ` du chapitre ${ch}` : ""}` : ""}. Calculez d'abord à la main, puis cliquez sur Calculer pour vérifier.`;
+    $("preset").hidden = false;
+  }
+  prefill(); syncK(); setLite(); setEtat("saisie");
 })();
 </script>
 
@@ -1016,7 +1085,7 @@ if (!renderer) return { show() {}, hide() {} };
       for (let k = 0; k < R.n; k++) { const t = -Math.PI / 2 + k * 2 * Math.PI / R.n; ribbed(at(rb * Math.cos(t), rb * Math.sin(t), 0), at(rb * Math.cos(t), rb * Math.sin(t), L), pL / 2, M.long, G.long); }
       const s = R.s / 100;
       for (let y = Math.min(0.05, s / 2); y < L - 1e-6; y += s) cerce(rb, pL / 2, pT, (u, v, a) => at(u, v, y + a), M.trans, G.trans);
-      label(`${R.n} HA${R.phiL}`, at(D / 2 + 0.03, 0, L));
+      label(`${R.n} HA ${R.phiL}`, at(D / 2 + 0.03, 0, L));
     } else {
       const b = I.b / 100, h = I.h / 100; span = Math.max(L, h) * 0.9;
       const g = new THREE.BoxGeometry(h, L, b), m = new THREE.Mesh(g, M.beton); m.position.y = L / 2; m.renderOrder = 2; G.beton.add(m);
@@ -1033,10 +1102,10 @@ if (!renderer) return { show() {}, hide() {} };
         uk.filter(([k]) => R.holdX.includes(k)).forEach(([, u]) => epingle({ u, v: zt, r }, { u, v: zb, r }, pT, (uu, vv, a) => at(uu, vv, y + 0.015 + a), M.trans, G.trans));
         vk.filter(([k]) => R.holdY.includes(k)).forEach(([, v]) => epingle({ u: xl, v, r }, { u: xr, v, r }, pT, (uu, vv, a) => at(uu, vv, y + 0.015 + a), M.trans, G.trans));
       }
-      label(`${R.n} HA${R.phiL}`, at(h / 2 + 0.03, 0, L));
+      label(`${R.n} HA ${R.phiL}`, at(h / 2 + 0.03, 0, L));
     }
     controls.target.set(0, L / 2, 0);
-    label(`${R.st.label} · e = ${R.s} cm${R.needPins ? " + épingles" : ""} · crochets 135°`, at(0, 0, L + 0.08), "r");
+    label(`${R.st.label} · s = ${R.s} cm${R.needPins ? " + épingles" : ""} · crochets 135°`, at(0, 0, L + 0.08), "r");
     label("1 m", at(0, 0, -0.06));
   }
 
