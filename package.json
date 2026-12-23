@@ -1,6 +1,6 @@
 {
   "name": "calculette-ba",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "private": true,
   "description": "Calculettes pédagogiques de béton armé selon l'Eurocode 2 (web + application Android)",
   "license": "GPL-3.0-or-later",

@@ -92,6 +92,12 @@ a.tool:hover .go{background:var(--accent); color:var(--accent-ink); border-color
 .notes h3{font-family:var(--f-mono); font-size:11px; font-weight:500; letter-spacing:.12em; text-transform:uppercase; color:var(--rebar); margin:0}
 .notes p{margin:0; font-size:15px}
 
+.appli{padding:22px 26px; display:flex; align-items:center; justify-content:space-between; gap:16px 28px; flex-wrap:wrap}
+.appli > div{flex:1 1 320px; min-width:0}
+.appli h2{font-family:var(--f-display); font-size:26px; font-weight:600; text-transform:uppercase; margin:0; line-height:1.1}
+.appli p{margin:4px 0 0; max-width:62ch; font-size:15px; color:var(--muted)}
+.dl{position:relative; font-family:var(--f-mono); font-size:13px; padding:11px 16px; background:var(--accent); color:var(--accent-ink); text-decoration:none}
+.dl:hover{text-decoration:underline}
 
 footer{font-family:var(--f-mono); font-size:12px; color:var(--muted); display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px; border-top:1px solid var(--line); padding-top:16px}
 
@@ -272,6 +278,16 @@ html.splash-on #splash{display:flex; position:fixed; inset:0; z-index:9999; flex
       </div>
     </a>
   </section>
+
+  <!-- site-seul : bloc retiré de l'application par build-www.mjs -->
+  <section class="sheet appli" aria-labelledby="appli-titre">
+    <div>
+      <h2 id="appli-titre">Application Android</h2>
+      <p>Les mêmes calculettes sur ton téléphone, sans connexion. Télécharge le fichier, ouvre-le, puis autorise l'installation depuis cette source.</p>
+    </div>
+    <a class="dl" href="appli/calculette-ba.apk" download="calculette-ba.apk">Télécharger l'APK (3,7 Mo)</a>
+  </section>
+  <!-- /site-seul -->
 
   <section class="notes" aria-label="À savoir">
     <div><h3>Pour qui</h3><p>Les étudiants du département génie civil de l'ISET de Nabeul, et toute personne qui apprend le béton armé.</p></div>

@@ -18,6 +18,11 @@ Une seule source pour deux usages : le site [calculette.mhenni.tn](https://calcu
 
 Pour une version « officielle » : créer un tag `v2.1.0` → l'APK est attaché à une **Release** (lien direct, pratique pour les étudiants).
 
+### Mettre l'APK en téléchargement sur le site
+
+Le bouton de l'accueil pointe vers `appli/calculette-ba.apk`. Ce fichier n'est pas dans le dépôt : le déposer sur cPanel dans un dossier `appli/`, à côté de `index.html`.
+Le bloc du bouton (`<!-- site-seul -->`) est retiré de l'application par `build-www.mjs`.
+
 ## Organisation
 
 ```

@@ -5,6 +5,7 @@
 //   - polices Google remplacées par des fichiers locaux (vendor/fonts/)
 //   - three.js chargé localement au lieu du CDN jsdelivr (vendor/three/)
 //   - liens vers calculette.mhenni.tn remplacés par des liens internes
+//   - blocs « site-seul » retirés (téléchargement de l'APK, inutile dans l'application)
 //   - liens de dossier ("poutre/") complétés en "poutre/index.html"
 
 import { cpSync, mkdirSync, readFileSync, writeFileSync, rmSync, readdirSync, statSync, existsSync } from 'node:fs';
@@ -18,6 +19,7 @@ const nm = join(root, 'node_modules');
 
 rmSync(out, { recursive: true, force: true });
 cpSync(src, out, { recursive: true });
+rmSync(join(out, 'appli'), { recursive: true, force: true }); // l'APK ne s'embarque pas lui-même
 
 // ---------- Polices locales ----------
 const fontDir = join(out, 'vendor', 'fonts');
@@ -75,6 +77,9 @@ for (const file of htmlFiles(out)) {
   let html = readFileSync(file, 'utf8');
   const before = html;
 
+  // Blocs réservés au site
+  html = html.replace(/[ \t]*<!-- site-seul[\s\S]*?<!-- \/site-seul -->\s*?\n/g, '');
+
   // Polices
   html = html.replace(GOOGLE_FONTS, '');
   html = html.replace('</head>', `<link rel="stylesheet" href="${up}vendor/fonts/fonts.css">\n</head>`);
@@ -95,6 +100,7 @@ for (const file of htmlFiles(out)) {
   if (/cdn\.jsdelivr\.net|fonts\.googleapis\.com/.test(html)) {
     throw new Error(`Dépendance en ligne restante dans ${relative(root, file)}`);
   }
+  if (/\.apk\b/.test(html)) throw new Error(`Lien vers l'APK restant dans ${relative(root, file)}`);
   if (html !== before) writeFileSync(file, html);
   console.log('  ✓', relative(root, file));
 }
