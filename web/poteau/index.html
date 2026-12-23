@@ -643,6 +643,7 @@ html.app #print, html.app footer{display:none}
     row("Longueur de recouvrement l<sub>0</sub>", "max(1,5 l<sub>b,rqd</sub> ; 15 ϕ ; 200 mm)", `${fr(lapCalc, 0)} mm → <b>${lap} cm</b>`);
     row("Cadres sur le recouvrement", phiL > 14 ? "ϕ<sub>l</sub> > 14 mm : 0,6 s<sub>cl,t,max</sub>, au moins 3 nappes" : "ϕ<sub>l</sub> ≤ 14 mm : réduits seulement en zone d'extrémité", phiL > 14 || lap <= zone ? sEnd + " cm" : `${sEnd} cm, puis ${s} cm`);
     if (phiL > 14) W.push(["info", `ϕl > 14 mm : cadres espacés de ${sEnd} cm sur tout le recouvrement (${lap} cm), avec au moins 3 nappes.`]);
+    if (As_req <= 0) W.push(["info", `Recouvrement de ${lap} cm : c'est le minimum de l'EC2, car le calcul ne demande aucun effort aux barres. C'est court pour un poteau réel : une longueur plus grande est prudente.`]);
     if (lap > I.l * 100) W.push(["warn", "La longueur de recouvrement dépasse la hauteur libre du poteau."]);
 
     // 9. ELS
