@@ -1017,7 +1017,7 @@ if (!renderer) return { show() {}, hide() {} };
     m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
     group.add(m);
   }
-  function label(txt, pos, cls = "") { const e = document.createElement("div"); e.className = "lbl3 " + cls; e.innerHTML = txt; const o = new CSS2DObject(e); o.position.copy(pos); G.lbl.add(o); }
+  function label(txt, pos, cls = "") { const e = document.createElement("div"); e.className = "lbl3 " + cls; e.innerHTML = txt; const o = new CSS2DObject(e); o.position.copy(pos); o.userData.pos = pos.clone(); G.lbl.add(o); return o; }
   function clear(g) { while (g.children.length) { const o = g.children.pop(); if (o.geometry) o.geometry.dispose(); if (o.element) o.element.remove(); } }
 
   // ---------- Armatures transversales : dessin soigné ----------
@@ -1090,7 +1090,7 @@ if (!renderer) return { show() {}, hide() {} };
       for (let k = 0; k < R.n; k++) { const t = -Math.PI / 2 + k * 2 * Math.PI / R.n; ribbed(at(rb * Math.cos(t), rb * Math.sin(t), 0), at(rb * Math.cos(t), rb * Math.sin(t), L), pL / 2, M.long, G.long); }
       const s = R.s / 100;
       for (let y = Math.min(0.05, s / 2); y < L - 1e-6; y += s) cerce(rb, pL / 2, pT, (u, v, a) => at(u, v, y + a), M.trans, G.trans);
-      label(`${R.n} HA ${R.phiL}`, at(D / 2 + 0.03, 0, L));
+      tag.long = label(`${R.n} HA ${R.phiL}`, at(D / 2 + 0.03, 0, L)); tag.ext = tag.extZ = D / 2; tag.circ = true;
     } else {
       const b = I.b / 100, h = I.h / 100; span = Math.max(L, h) * 0.9;
       const g = new THREE.BoxGeometry(h, L, b), m = new THREE.Mesh(g, M.beton); m.position.y = L / 2; m.renderOrder = 2; G.beton.add(m);
@@ -1107,13 +1107,28 @@ if (!renderer) return { show() {}, hide() {} };
         uk.filter(([k]) => R.holdX.includes(k)).forEach(([, u]) => epingle({ u, v: zt, r }, { u, v: zb, r }, pT, (uu, vv, a) => at(uu, vv, y + 0.015 + a), M.trans, G.trans));
         vk.filter(([k]) => R.holdY.includes(k)).forEach(([, v]) => epingle({ u: xl, v, r }, { u: xr, v, r }, pT, (uu, vv, a) => at(uu, vv, y + 0.015 + a), M.trans, G.trans));
       }
-      label(`${R.n} HA ${R.phiL}`, at(h / 2 + 0.03, 0, L));
+      tag.long = label(`${R.n} HA ${R.phiL}`, at(h / 2 + 0.03, 0, L)); tag.ext = h / 2; tag.extZ = b / 2; tag.circ = false;
     }
     controls.target.set(0, L / 2, 0);
-    label(`${R.st.label} · s = ${R.s} cm${R.needPins ? " + épingles" : ""} · crochets 135°`, at(0, 0, L + 0.08), "r");
-    label("1 m", at(0, 0, -0.06));
+    tag.trans = label(`${R.st.label} · s = ${R.s} cm${R.needPins ? " + épingles" : ""} · crochets 135°`, at(0, 0, L + 0.08), "r");
+    tag.haut = label("1 m", at(0, 0, -0.06)); tag.L = L;
   }
 
+  // Vue de dessus : les étiquettes sortent de la section (cadres au-dessus, barres à droite), sinon elles cachent le ferraillage.
+  const tag = {}, eX = V(0, 0, 0), eY = V(0, 0, 0), eZ = V(0, 0, 0);
+  function placeLabels() {
+    if (!tag.trans) return;
+    camera.matrixWorld.extractBasis(eX, eY, eZ);
+    const top = eZ.y > 0.9;
+    [tag.long, tag.trans].forEach((o) => o.position.copy(o.userData.pos));
+    tag.haut.visible = !top;
+    if (!top) return;
+    const px = 2 * camera.position.distanceTo(V(0, tag.L, 0)) * Math.tan(camera.fov * Math.PI / 360) / stage.clientHeight; // mètres par pixel
+    // demi-emprise de la section à l'écran, suivant la direction e (le haut du tronçon, plus proche, paraît un peu plus grand)
+    const half = (e) => tag.circ ? tag.ext : Math.abs(e.x) * tag.ext + Math.abs(e.z) * tag.extZ;
+    tag.trans.position.set(0, tag.L, 0).addScaledVector(eY, half(eY) + (tag.trans.element.offsetHeight / 2 + 12) * px);
+    tag.long.position.set(0, tag.L, 0).addScaledVector(eX, half(eX) + (tag.long.element.offsetWidth / 2 + 12) * px);
+  }
   function view(k) {
     const t = controls.target, d = span * 2.2;
     camera.fov = k === "sec" ? 10 : 35; camera.updateProjectionMatrix();   // vue de section quasi orthogonale
@@ -1136,7 +1151,7 @@ if (!renderer) return { show() {}, hide() {} };
   theme();
   const go = (R) => { Object.values(G).forEach(clear); build(R); if (first) { view("iso"); first = false; } vis(); };
   let raf = 0, built = null, builtLite = null;
-  const loop = () => { raf = requestAnimationFrame(loop); controls.update(); renderer.render(scene, camera); labels.render(scene, camera); };
+  const loop = () => { raf = requestAnimationFrame(loop); controls.update(); placeLabels(); renderer.render(scene, camera); labels.render(scene, camera); };
   return {
     // Reconstruit seulement si le résultat (ou le niveau de détail) a changé, puis lance l'affichage.
     show(R) { if (R !== built || builtLite !== lite()) { resize(); go(R); built = R; builtLite = lite(); } if (!raf) loop(); },
