@@ -807,11 +807,13 @@ if (!renderer) return { show() {}, hide() {} };
   }
 
   // Barre : polyligne avec cintrages, rendue en tube
+  // Toutes les barres de la semelle sont des HA (nappes, attentes, cadres) : verrous le long du tracé en vue détaillée.
   function bar(points, r, mat, group) {
     const path = new THREE.CurvePath();
     for (let i = 0; i < points.length - 1; i++) path.add(new THREE.LineCurve3(points[i], points[i + 1]));
     const segs = Math.max(8, Math.round(points.length * 2));
-    const mesh = new THREE.Mesh(new THREE.TubeGeometry(path, segs, r, lite() ? 5 : 8, false), mat); group.add(mesh);
+    const mesh = new THREE.Mesh(new THREE.TubeGeometry(path, segs, r, lite() ? 5 : 16, false), mat); group.add(mesh);
+    if (!lite()) haPathRibs(points, r, mat, group);
     // fonds pleins aux deux extrémités
     [[points[0], points[1]], [points[points.length - 1], points[points.length - 2]]].forEach(([e, n]) => {
       const disc = new THREE.Mesh(new THREE.CircleGeometry(r, 12), mat);
@@ -918,8 +920,50 @@ if (!renderer) return { show() {}, hide() {} };
     if (!m) { m = mat.clone(); m.map = ribTexture(); m.bumpMap = ribTexture(); m.bumpScale = 2.5; ribMats.set(mat, m); }
     m.color.copy(mat.color); return m;
   }
-  // Barre HA pleine : cylindre fermé aux deux bouts, avec deux nervures longitudinales
-  // et des verrous inclinés (inclinaison opposée sur chaque demi-circonférence), comme une barre à haute adhérence.
+  // Barre HA (B500, EN 10080) : noyau lisse, deux nervures longitudinales opposées et verrous en croissant.
+  // Verrous inclinés à 55° sur l'axe, pas ≈ 0,7 ϕ, hauteur 0,09 ϕ (≈ 0,065 ϕ en réalité, accentuée pour la lecture).
+  // Les verrous s'arrêtent avant les nervures longitudinales ; ceux des deux demi-circonférences
+  // sont inclinés en sens opposés et décalés d'un demi-pas. Géométries partagées par diamètre, verrous instanciés.
+  const HA_PARTS = new Map();
+  function haParts(r) {
+    const key = r.toFixed(5);
+    if (HA_PARTS.has(key)) return HA_PARTS.get(key);
+    const phi = 2 * r, pitch = 0.7 * phi, h = 0.09 * phi, w = 0.18 * phi, cot = 1 / Math.tan(55 * Math.PI / 180);
+    const t0 = 22 * Math.PI / 180, span = Math.PI - 2 * t0;
+    // Un verrou : bande en croissant (section trapézoïdale), hauteur et largeur nulles aux extrémités.
+    // makeRib(N) rend une paire de verrous (un par demi-circonférence) ; N = finesse du tracé.
+    const makeRib = (N) => {
+      const pos = [], idx = [];
+      const crescent = (ta, sgn, yOff) => {
+        const base = pos.length / 3, tm = ta + span / 2;
+        for (let i = 0; i <= N; i++) {
+          const t = ta + span * i / N, u = Math.sin(Math.PI * i / N);
+          const hh = h * Math.pow(u, 0.55), wb = w * (0.35 + 0.65 * u) / 2, wt = wb * 0.45;
+          const yc = yOff + sgn * (t - tm) * r * cot, c = Math.cos(t), s = Math.sin(t), rb = r * 0.95, rt = r + hh;
+          pos.push(rb * c, yc - wb, rb * s, rt * c, yc - wt, rt * s, rt * c, yc + wt, rt * s, rb * c, yc + wb, rb * s);
+        }
+        for (let i = 0; i < N; i++) {
+          const a = base + 4 * i, b = a + 4;
+          for (let k = 0; k < 3; k++) idx.push(a + k, a + k + 1, b + k + 1, a + k, b + k + 1, b + k);
+        }
+      };
+      crescent(t0, 1, -pitch / 4);                 // demi-circonférence 1
+      crescent(Math.PI + t0, -1, pitch / 4);       // demi-circonférence 2 : inclinaison opposée, décalée d'un demi-pas
+      const g = new THREE.BufferGeometry();
+      g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+      g.setIndex(idx); g.computeVertexNormals();
+      return g;
+    };
+    const rib = makeRib(20), ribLo = makeRib(8);
+    const reach = pitch / 4 + span / 2 * r * cot + w / 2;   // demi-encombrement axial d'une paire de verrous
+    const parts = {
+      pitch, reach, rib, ribLo, phi,
+      core: new THREE.CylinderGeometry(r, r, 1, 32, 1, false),
+      long: new THREE.BoxGeometry(0.12 * phi, 1, 0.07 * phi)   // nervure longitudinale : saillie 0,06 ϕ
+    };
+    HA_PARTS.set(key, parts);
+    return parts;
+  }
   function ribbed(P1, P2, r, mat, group) {
     if (lite()) {   // interface allégée : cylindre simple, les nervures sont une texture de relief partagée (aucune géométrie en plus)
       const d0 = P2.clone().sub(P1), l0 = d0.length(), g0 = new THREE.CylinderGeometry(r, r, l0, 12, 1, false);
@@ -928,27 +972,77 @@ if (!renderer) return { show() {}, hide() {} };
       const m0 = new THREE.Mesh(g0, ribMat(mat));
       m0.position.copy(P1).addScaledVector(d0, 0.5); m0.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d0.normalize()); group.add(m0); return;
     }
-    const d = P2.clone().sub(P1), len = d.length(), pitch = Math.max(1.4 * r, 0.006);   // pas des verrous ≈ 0,7 ϕ
-    const segs = Math.min(1600, Math.ceil(len / pitch * 6)), g = new THREE.CylinderGeometry(r, r, len, 24, segs, false);
-    const p = g.attributes.position, h = 0.11 * r;   // hauteur des verrous, légèrement accentuée pour la lecture
-    for (let i = 0; i < p.count; i++) {
-      const x = p.getX(i), y = p.getY(i), z = p.getZ(i), rr = Math.hypot(x, z);
-      if (rr < r * 0.999 || Math.abs(Math.abs(y) - len / 2) < 1e-9) continue;   // fonds plats laissés tels quels
-      const th = Math.atan2(z, x), half = Math.sin(th) >= 0 ? 1 : -1;
-      const s = ((y / pitch + half * th / (2 * Math.PI) * 1.2) % 1 + 1) % 1;       // verrous inclinés
-      let bump = s < 0.3 ? Math.sin(Math.PI * s / 0.3) * h : 0;
-      const dl = Math.min(Math.abs(Math.sin(th)), 1);                                  // nervures longitudinales à 0° et 180°
-      if (dl < 0.12) bump = Math.max(bump, h * 0.9 * (1 - dl / 0.12));
-      const k = (rr + bump) / rr; p.setX(i, x * k); p.setZ(i, z * k);
+    const d = P2.clone().sub(P1), len = d.length(), H = haParts(r), bar = new THREE.Group();
+    const core = new THREE.Mesh(H.core, mat); core.scale.y = len; bar.add(core);
+    for (const sx of [1, -1]) { const m = new THREE.Mesh(H.long, mat); m.position.x = sx * r; m.scale.y = len; bar.add(m); }
+    const n = Math.floor((len - 2 * H.reach) / H.pitch) + 1;
+    if (n > 0) {
+      const im = new THREE.InstancedMesh(H.rib, mat, n), M4 = new THREE.Matrix4(), y0 = -(n - 1) * H.pitch / 2;
+      for (let i = 0; i < n; i++) im.setMatrixAt(i, M4.makeTranslation(0, y0 + i * H.pitch, 0));
+      bar.add(im);
     }
-    g.computeVertexNormals();
-    const m = new THREE.Mesh(g, mat);
-    m.position.copy(P1).addScaledVector(d, 0.5);
-    m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
-    group.add(m);
+    bar.position.copy(P1).addScaledVector(d, 0.5);
+    bar.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
+    group.add(bar);
+    return bar;
+  }
+  // Verrous et nervures longitudinales le long d'une barre courbe (cadre, étrier, épingle, cerce, crochet, pied en L).
+  // Repère transporté parallèlement le long du tracé ; une seule géométrie fusionnée par barre.
+  function haPathRibs(points, r, mat, group) {
+    const H = haParts(r), P = [points[0]], cum = [0];
+    for (let i = 1; i < points.length; i++) { const dd = points[i].distanceTo(P[P.length - 1]); if (dd > 1e-7) { P.push(points[i]); cum.push(cum[cum.length - 1] + dd); } }
+    const Ltot = cum[cum.length - 1];
+    if (P.length < 2 || Ltot < 2 * H.reach) return;
+    let seg = 1;
+    const at = (s) => {   // point et tangente à l'abscisse s (s croissant)
+      while (seg < cum.length - 1 && cum[seg] < s) seg++;
+      const a = P[seg - 1], b = P[seg], t = Math.min(1, Math.max(0, (s - cum[seg - 1]) / (cum[seg] - cum[seg - 1])));
+      return { p: a.clone().lerp(b, t), T: b.clone().sub(a).normalize() };
+    };
+    // échantillons + repère (N radial de référence, B = T × N)
+    const ds = Math.min(H.pitch / 4, Ltot / 8), ns = Math.max(2, Math.ceil(Ltot / ds)), F = [];
+    let N = null;
+    for (let j = 0; j <= ns; j++) {
+      const { p, T } = at(Ltot * j / ns);
+      if (!N) { N = Math.abs(T.y) < 0.9 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(1, 0, 0); }
+      N = N.clone().addScaledVector(T, -N.dot(T)).normalize();
+      F.push({ s: Ltot * j / ns, p, T, N, B: T.clone().cross(N) });
+    }
+    const pos = [], idx = [], phi = H.phi;
+    // nervures longitudinales (section rectangulaire, saillie 0,06 ϕ)
+    for (const sg of [1, -1]) {
+      const base = pos.length / 3, hr = 0.06 * phi, ht = 0.035 * phi;
+      F.forEach(({ p, N, B }) => {
+        const R = N.clone().multiplyScalar(sg), A = B.clone().multiplyScalar(sg), c = p.clone().addScaledVector(R, r);
+        for (const [kr, ka] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+          const q = c.clone().addScaledVector(R, kr * hr).addScaledVector(A, ka * ht); pos.push(q.x, q.y, q.z);
+        }
+      });
+      for (let j = 0; j < F.length - 1; j++) {
+        const a = base + 4 * j, b = a + 4;
+        for (let k = 0; k < 3; k++) idx.push(a + k, a + k + 1, b + k + 1, a + k, b + k + 1, b + k);
+      }
+    }
+    // verrous : copies de la paire de verrous placées au pas le long du tracé
+    const rp = H.ribLo.attributes.position, ri = H.ribLo.index.array;
+    const n = Math.floor((Ltot - 2 * H.reach) / H.pitch) + 1, s0 = (Ltot - (n - 1) * H.pitch) / 2;
+    seg = 1;
+    for (let i = 0; i < n; i++) {
+      const s = s0 + i * H.pitch, f = F[Math.min(F.length - 1, Math.round(s / Ltot * ns))], { p, T } = at(s);
+      const Nn = f.N.clone().addScaledVector(T, -f.N.dot(T)).normalize(), Z = Nn.clone().cross(T), base = pos.length / 3;
+      for (let k = 0; k < rp.count; k++) {
+        const x = rp.getX(k), y = rp.getY(k), z = rp.getZ(k);
+        pos.push(p.x + Nn.x * x + T.x * y + Z.x * z, p.y + Nn.y * x + T.y * y + Z.y * z, p.z + Nn.z * x + T.z * y + Z.z * z);
+      }
+      for (let k = 0; k < ri.length; k++) idx.push(base + ri[k]);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+    g.setIndex(idx); g.computeVertexNormals();
+    group.add(new THREE.Mesh(g, mat));
   }
   function label(txt, pos, cls = "") { const e = document.createElement("div"); e.className = "lbl3 " + cls; e.innerHTML = txt; const o = new CSS2DObject(e); o.position.copy(pos); G.lbl.add(o); }
-  function clear(g) { while (g.children.length) { const o = g.children.pop(); if (o.geometry) o.geometry.dispose(); if (o.element) o.element.remove(); } }
+  function clear(g) { while (g.children.length) { const o = g.children.pop(); if (o.isGroup) o.traverse((c) => { if (c.isInstancedMesh) c.dispose(); }); else if (o.geometry) o.geometry.dispose(); if (o.element) o.element.remove(); } }
 
   let first = true;
   function build(R) {

@@ -510,6 +510,66 @@ function label(cls, cx = 0.5, cy = 0.5) {
   const o = new CSS2DObject(el); o.center.set(cx, cy); scene.add(o); return o;
 }
 
+// Barre HA (B500, EN 10080) : noyau lisse, deux nervures longitudinales opposées et verrous en croissant.
+// Verrous inclinés à 55° sur l'axe, pas ≈ 0,7 ϕ, hauteur 0,09 ϕ (≈ 0,065 ϕ en réalité, accentuée pour la lecture).
+// Les verrous s'arrêtent avant les nervures longitudinales ; ceux des deux demi-circonférences
+// sont inclinés en sens opposés et décalés d'un demi-pas. Géométries partagées par diamètre, verrous instanciés.
+const HA_PARTS = new Map();
+function haParts(r) {
+  const key = r.toFixed(5);
+  if (HA_PARTS.has(key)) return HA_PARTS.get(key);
+  const phi = 2 * r, pitch = 0.7 * phi, h = 0.09 * phi, w = 0.18 * phi, cot = 1 / Math.tan(55 * Math.PI / 180);
+  const t0 = 22 * Math.PI / 180, span = Math.PI - 2 * t0;
+  // Un verrou : bande en croissant (section trapézoïdale), hauteur et largeur nulles aux extrémités.
+  // makeRib(N) rend une paire de verrous (un par demi-circonférence) ; N = finesse du tracé.
+  const makeRib = (N) => {
+    const pos = [], idx = [];
+    const crescent = (ta, sgn, yOff) => {
+      const base = pos.length / 3, tm = ta + span / 2;
+      for (let i = 0; i <= N; i++) {
+        const t = ta + span * i / N, u = Math.sin(Math.PI * i / N);
+        const hh = h * Math.pow(u, 0.55), wb = w * (0.35 + 0.65 * u) / 2, wt = wb * 0.45;
+        const yc = yOff + sgn * (t - tm) * r * cot, c = Math.cos(t), s = Math.sin(t), rb = r * 0.95, rt = r + hh;
+        pos.push(rb * c, yc - wb, rb * s, rt * c, yc - wt, rt * s, rt * c, yc + wt, rt * s, rb * c, yc + wb, rb * s);
+      }
+      for (let i = 0; i < N; i++) {
+        const a = base + 4 * i, b = a + 4;
+        for (let k = 0; k < 3; k++) idx.push(a + k, a + k + 1, b + k + 1, a + k, b + k + 1, b + k);
+      }
+    };
+    crescent(t0, 1, -pitch / 4);                 // demi-circonférence 1
+    crescent(Math.PI + t0, -1, pitch / 4);       // demi-circonférence 2 : inclinaison opposée, décalée d'un demi-pas
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+    g.setIndex(idx); g.computeVertexNormals();
+    return g;
+  };
+  const rib = makeRib(20), ribLo = makeRib(8);
+  const reach = pitch / 4 + span / 2 * r * cot + w / 2;   // demi-encombrement axial d'une paire de verrous
+  const parts = {
+    pitch, reach, rib, ribLo, phi,
+    core: new THREE.CylinderGeometry(r, r, 1, 32, 1, false),
+    long: new THREE.BoxGeometry(0.12 * phi, 1, 0.07 * phi)   // nervure longitudinale : saillie 0,06 ϕ
+  };
+  HA_PARTS.set(key, parts);
+  return parts;
+}
+function ribbed(P1, P2, r, mat, group) {
+  const d = P2.clone().sub(P1), len = d.length(), H = haParts(r), bar = new THREE.Group();
+  const core = new THREE.Mesh(H.core, mat); core.scale.y = len; bar.add(core);
+  for (const sx of [1, -1]) { const m = new THREE.Mesh(H.long, mat); m.position.x = sx * r; m.scale.y = len; bar.add(m); }
+  const n = Math.floor((len - 2 * H.reach) / H.pitch) + 1;
+  if (n > 0) {
+    const im = new THREE.InstancedMesh(H.rib, mat, n), M4 = new THREE.Matrix4(), y0 = -(n - 1) * H.pitch / 2;
+    for (let i = 0; i < n; i++) im.setMatrixAt(i, M4.makeTranslation(0, y0 + i * H.pitch, 0));
+    bar.add(im);
+  }
+  bar.position.copy(P1).addScaledVector(d, 0.5);
+  bar.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
+  group.add(bar);
+  return bar;
+}
+
 function build() {
   M.concrete = mat("mesh", { transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide });
   M.edge = mat("line", {});
@@ -536,24 +596,9 @@ function build() {
   // Zone comprimée (bloc bleuté de la fibre sup. jusqu'à l'axe neutre)
   O.compZone = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), M.comp); O.compZone.renderOrder = 2; scene.add(O.compZone);
 
-  // Aciers tendus : 3 barres nervurées (corps cylindrique + nervure hélicoïdale)
-  const barLength = L + 0.04;
-  const bar = new THREE.CylinderGeometry(0.01, 0.01, barLength, 20); bar.rotateX(Math.PI / 2);
-  const ribMaterial = M.steel;
-  O.bars = [-B / 2 + 0.09, 0, B / 2 - 0.09].map((x) => {
-    const group = new THREE.Group();
-    const core = new THREE.Mesh(bar, M.steel); group.add(core);
-    const points = [];
-    const turns = 22, steps = turns * 24, radius = 0.0115;
-    for (let i = 0; i <= steps; i++) {
-      const u = i / steps, a = u * turns * Math.PI * 2;
-      points.push(new THREE.Vector3(radius * Math.cos(a), radius * Math.sin(a), -barLength / 2 + u * barLength));
-    }
-    const ribCurve = new THREE.CatmullRomCurve3(points);
-    const rib = new THREE.Mesh(new THREE.TubeGeometry(ribCurve, steps, 0.002, 5, false), ribMaterial);
-    group.add(rib);
-    group.position.set(x, 0, -L / 2 + 0.02); scene.add(group); return group;
-  });
+  // Aciers tendus : 3 barres HA (noyau, nervures longitudinales, verrous en croissant)
+  O.bars = [-B / 2 + 0.09, 0, B / 2 - 0.09].map((x) =>
+    ribbed(new THREE.Vector3(x, 0, 0.02), new THREE.Vector3(x, 0, -L - 0.02), 0.01, M.steel, scene));
 
   // Axe neutre : contour pointillé autour du tronçon
   O.na = polyline(5, M.na);
