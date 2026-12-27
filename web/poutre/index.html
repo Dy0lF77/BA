@@ -974,7 +974,20 @@ html.app #print, html.app footer{display:none}
           row("Suffisante à partir de", "V<sub>Ed</sub> ≤ V<sub>Rd,s</sub>, distance au nu", fr(Math.max(0, xl) / 100) + " m");
           zones = [{ n: n1, s }]; if (n2 > 0) zones.push({ n: n2, s: sC });
         } else zones = [{ n: n1, s }];
-      } else if (E) { s = Math.min(s, plein(s)); prem = s / 2; zones = [{ n: Math.floor((ln - prem) / s + 1e-9), s }]; }
+      } else if (E) {
+        s = Math.min(s, plein(s)); prem = s / 2;
+        if (reduit) {                                                      // EC2, 6.2.3(8) : cours réellement placés dans la partie centrale de av
+          const V1 = Asw * fywd / 1000, dansZone = (s, p) => { let n = 0; for (let x = p; x <= av * 87.5 + 1e-9; x += s) if (x >= av * 12.5 - 1e-9) n++; return n; };
+          const essai = (s) => { const T = [s / 2]; for (let p = 5; p < s / 2; p++) T.push(p); return T.find((p) => dansZone(s, p) * V1 >= VnuR - 1e-6); };
+          let p = essai(s), s1 = s;
+          while (p == null && s1 > 1) p = essai(--s1);
+          if (p != null) { s = s1; prem = p; }
+          const nz = dansZone(s, prem);
+          row("Cours dans la partie centrale de a<sub>v</sub>", `de ${fr(av * 12.5, 1)} à ${fr(av * 87.5, 1)} cm du nu ; ${nz} A<sub>sw</sub> f<sub>ywd</sub> ≥ V′<sub>Ed,nu</sub>`, `${nz} cours : ${fr(nz * V1, 1)} kN ${nz * V1 >= VnuR - 1e-6 ? "≥" : "&lt;"} ${fr(VnuR, 1)} kN`);
+          if (p == null) W.push(["bad", "Charge proche de l'appui : les cours placés dans la partie centrale de av ne suffisent pas. Ajoutez des brins ou passez aux HA 8."]);
+        }
+        zones = [{ n: Math.floor((ln - prem) / s + 1e-9), s }];
+      }
     }
     pos = [prem]; zones.forEach((z) => { for (let i = 0; i < z.n; i++) pos.push(pos[pos.length - 1] + z.s); });
     if (demi && !caq && pos.length > 2) {                                  // dernier cours trop près du milieu : on le place au milieu
@@ -1059,8 +1072,9 @@ html.app #print, html.app footer{display:none}
           row("Espacement des fissures s<sub>r,max</sub>", serre ? "3,4 c + 0,17 ϕ / ρ<sub>p,eff</sub>" : "1,3 (h − x)", fr(sr, 0) + " mm");
           row("Déformation ε<sub>sm</sub> − ε<sub>cm</sub>", "k<sub>t</sub> = 0,4 ; au moins 0,6 σ<sub>s1</sub> / E<sub>s</sub>", fr(de * 1e4, 1) + " · 10⁻⁴");
           row("Ouverture des fissures w<sub>k</sub>", "s<sub>r,max</sub> (ε<sub>sm</sub> − ε<sub>cm</sub>)", `<b>${fr(wk)}</b> mm`);
-          if (!ok1 && !ok2 && wk > wmax) W.push(["bad", `Fissuration : wk = ${fr(wk)} mm dépasse ${fr(wmax, 1)} mm. Augmentez les aciers tendus ou réduisez leur diamètre.`]);
-          else if (wk > wmax) W.push(["warn", `Fissuration : la méthode des tableaux est vérifiée, mais le calcul direct donne wk = ${fr(wk)} mm, au-dessus de ${fr(wmax, 1)} mm. Les tableaux supposent un enrobage de 25 mm : retenez le calcul direct si l'enrobage est plus grand.`]);
+          const hors = cb > 25 + 1e-9, tab = ok1 || ok2;                       // tableaux établis pour un enrobage de 25 mm (cours, ch. 6 ex. 4)
+          if (wk > wmax && (hors || !tab)) W.push(["bad", `Fissuration : wk = ${fr(wk)} mm dépasse ${fr(wmax, 1)} mm.${tab ? ` Les tableaux l'accepteraient, mais ils sont établis pour un enrobage de 25 mm (ici ${fr(cb, 0)} mm) : le calcul direct décide.` : ""} Ajoutez des barres tendues (une file de plus) ou agrandissez la section.`]);
+          else if (wk > wmax) W.push(["warn", `Fissuration : la méthode des tableaux est vérifiée, mais le calcul direct donne wk = ${fr(wk)} mm, au-dessus de ${fr(wmax, 1)} mm.`]);
         }
       } else if (xd) W.push(["info", "Saisissez Mqp pour vérifier l'ouverture des fissures."]);
       if (Lfl > 0 && F.As1 > 0) {
