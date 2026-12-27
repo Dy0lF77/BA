@@ -92,10 +92,10 @@ for (const file of htmlFiles(out)) {
   html = html.replaceAll('href="https://calculette.mhenni.tn/"', `href="${up}index.html"`);
 
   // Liens absolus vers les autres outils → liens internes
-  html = html.replace(/href="https:\/\/calculette\.mhenni\.tn\/(poutre|poteau|semelle|pivots)\/"/g, `href="${up}$1/index.html"`);
+  html = html.replace(/href="https:\/\/calculette\.mhenni\.tn\/(poutre-continue|poutre|poteau|semelle|pivots)\/"/g, `href="${up}$1/index.html"`);
 
   // Liens de dossier → fichier index.html explicite
-  html = html.replace(/href="(poutre|poteau|semelle|pivots|descente-charges)\/"/g, 'href="$1/index.html"');
+  html = html.replace(/href="(poutre-continue|poutre|poteau|semelle|pivots|descente-charges)\/"/g, 'href="$1/index.html"');
 
   if (/cdn\.jsdelivr\.net|fonts\.googleapis\.com/.test(html)) {
     throw new Error(`Dépendance en ligne restante dans ${relative(root, file)}`);

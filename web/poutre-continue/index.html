@@ -1,0 +1,789 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="../favicon.png" type="image/png">
+<title>Calculette poutre continue</title>
+<meta name="description" content="Calculette poutre continue : méthodes forfaitaire, de Caquot et de Caquot minorée selon l'Eurocode 2, courbes enveloppes, ferraillage et arrêt des barres.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Lato:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout : feuille de plan (comme mhenni.tn) — saisie à gauche, résultat et coupe à droite, note de calcul pleine largeur */
+:root{
+  --paper:#F2F4F3; --sheet:#FBFCFB; --ink:#16202B; --muted:#56616C;
+  --line:#CBD3D9; --grid:rgba(31,79,160,.07); --accent:#1F4FA0; --accent-ink:#FFFFFF; --rebar:#B5552C;
+  --concrete:#DDE2E5; --steel:#1B2A38; --ok:#2E7D4F; --warn:#A8620A; --bad:#B3261E;
+  --ok-bg:#E5F2EA; --warn-bg:#FBF0DC; --bad-bg:#FBE7E5;
+  --f-display:"Barlow Condensed","Arial Narrow",Arial,sans-serif;
+  --f-body:"Lato",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --paper:#0D1622; --sheet:#121D2B; --ink:#E4EAF0; --muted:#97A5B4;
+  --line:#2A3A4E; --grid:rgba(120,165,235,.07); --accent:#7FA8EE; --accent-ink:#0D1622; --rebar:#E08A5F;
+  --concrete:#2B3A4C; --steel:#E4EAF0; --ok:#6CC992; --warn:#E8B14F; --bad:#F08A80;
+  --ok-bg:#16301F; --warn-bg:#33270F; --bad-bg:#3A1A18; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --paper:#0D1622; --sheet:#121D2B; --ink:#E4EAF0; --muted:#97A5B4;
+  --line:#2A3A4E; --grid:rgba(120,165,235,.07); --accent:#7FA8EE; --accent-ink:#0D1622; --rebar:#E08A5F;
+  --concrete:#2B3A4C; --steel:#E4EAF0; --ok:#6CC992; --warn:#E8B14F; --bad:#F08A80;
+  --ok-bg:#16301F; --warn-bg:#33270F; --bad-bg:#3A1A18; color-scheme:dark}
+
+*{box-sizing:border-box}
+body{
+  background-color:var(--paper);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:24px 24px;
+  color:var(--ink); font-family:var(--f-body); font-size:16px; line-height:1.6;
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));
+  padding-block:clamp(20px,4vw,48px);
+}
+a{color:var(--accent); text-underline-offset:3px}
+:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+.wrap{max-width:1180px; margin:0 auto; display:flex; flex-direction:column; gap:clamp(24px,4vw,40px)}
+.num{font-variant-numeric:tabular-nums}
+
+/* En-tête */
+.sheet{background:var(--sheet); border:1.5px solid var(--ink); position:relative}
+.sheet::before{content:""; position:absolute; inset:6px; border:1px solid var(--line); pointer-events:none}
+.head{display:grid; grid-template-columns:auto 1fr; gap:clamp(16px,3vw,32px); align-items:center; padding:clamp(20px,4vw,36px)}
+.avatar{width:clamp(72px,10vw,104px); aspect-ratio:1; border-radius:50%; border:2px solid var(--ink); overflow:hidden; background:var(--paper); outline:1px dashed var(--accent); outline-offset:5px}
+.avatar img{width:100%; height:100%; object-fit:cover; display:block}
+.head-text{display:flex; flex-direction:column; gap:6px; min-width:0}
+.back{font-family:var(--f-mono); font-size:12px; color:var(--muted); text-decoration:none; width:max-content}
+.back:hover{color:var(--accent)}
+h1{font-family:var(--f-display); font-weight:700; font-size:clamp(40px,7vw,76px); line-height:.92; margin:0; text-transform:uppercase}
+h1 span{color:var(--accent)}
+.lede{margin:0; color:var(--muted); max-width:62ch}
+.cartouche{border-top:1.5px solid var(--ink); display:grid; grid-template-columns:repeat(4,1fr)}
+.cell{padding:10px 16px; border-right:1px solid var(--line); min-width:0}
+.cell:last-child{border-right:0}
+.cell dt{font-family:var(--f-mono); font-size:10.5px; letter-spacing:.12em; text-transform:uppercase; color:var(--muted)}
+.cell dd{margin:2px 0 0; font-family:var(--f-display); font-size:19px; font-weight:600; line-height:1.2}
+
+/* Corps : saisie + résultat */
+.main{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.15fr); gap:24px; align-items:start}
+.panel{background:var(--sheet); border:1.5px solid var(--ink); min-width:0}
+.panel-title{display:flex; justify-content:space-between; align-items:baseline; gap:12px; padding:12px 18px; border-bottom:1.5px solid var(--ink)}
+.panel-title h2{font-family:var(--f-display); font-size:24px; font-weight:600; text-transform:uppercase; margin:0; line-height:1}
+.panel-title .ref{font-family:var(--f-mono); font-size:12px; color:var(--rebar)}
+fieldset{border:0; border-bottom:1px solid var(--line); margin:0; padding:14px 18px 18px; display:grid; grid-template-columns:1fr 1fr; gap:12px 14px}
+fieldset:last-of-type{border-bottom:0}
+legend{font-family:var(--f-mono); font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:var(--rebar); padding:14px 0 0; float:left; width:100%; grid-column:1/-1}
+.field{display:flex; flex-direction:column; gap:4px; min-width:0}
+.field.full{grid-column:1/-1}
+.field label{font-size:13.5px; color:var(--ink); line-height:1.3}
+.field label small{color:var(--muted)}
+.in{display:flex; align-items:stretch; border:1.5px solid var(--line); background:var(--paper)}
+.in:focus-within{border-color:var(--accent)}
+.in input,.in select{flex:1; min-width:0; border:0; background:transparent; color:var(--ink); font:500 15px var(--f-mono); padding:8px 10px; font-variant-numeric:tabular-nums}
+.in input:focus,.in select:focus{outline:none}
+.in .u{font-family:var(--f-mono); font-size:12px; color:var(--muted); padding:0 10px; display:flex; align-items:center; border-left:1px solid var(--line); white-space:nowrap}
+.in.invalid{border-color:var(--bad)}
+.seg{grid-column:1/-1; display:flex; border:1.5px solid var(--ink); width:max-content; max-width:100%}
+.seg button{font:500 13px var(--f-mono); padding:7px 14px; border:0; background:var(--sheet); color:var(--ink); cursor:pointer}
+.seg button+button{border-left:1.5px solid var(--ink)}
+.seg button[aria-pressed="true"]{background:var(--ink); color:var(--sheet)}
+[hidden]{display:none !important}
+.preset{margin:0; padding:10px 18px; border-bottom:1px solid var(--line); font-size:14px; line-height:1.45}
+.field input[type="checkbox"]{width:20px; height:20px; flex:none; margin:0; accent-color:var(--accent)}
+.hint{grid-column:1/-1; font-size:12.5px; color:var(--muted); margin:0}
+
+/* Résultat */
+.result{position:sticky; top:calc(env(safe-area-inset-top,0px) + 16px)}
+.verdict{display:flex; align-items:center; gap:10px; padding:10px 18px; border-bottom:1px solid var(--line); font-size:14px}
+.chip{font:500 11.5px var(--f-mono); letter-spacing:.06em; text-transform:uppercase; padding:3px 9px; border:1px solid currentColor}
+.chip.ok{color:var(--ok); background:var(--ok-bg)}
+.chip.warn{color:var(--warn); background:var(--warn-bg)}
+.chip.bad{color:var(--bad); background:var(--bad-bg)}
+.answer{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); border-bottom:1px solid var(--line)}
+.answer > div{padding:14px 18px; border-right:1px solid var(--line); min-width:0; display:flex; flex-direction:column; gap:2px}
+.answer > div:last-child{border-right:0}
+.answer .k{font-family:var(--f-mono); font-size:10.5px; letter-spacing:.12em; text-transform:uppercase; color:var(--muted)}
+.answer .v{font-family:var(--f-display); font-size:clamp(26px,3.2vw,34px); font-weight:700; line-height:1.05; color:var(--accent)}
+.answer .s{font-family:var(--f-mono); font-size:12px; color:var(--muted)}
+.drawing{padding:8px 12px; border-bottom:1px solid var(--line)}
+.drawing svg{display:block; width:100%; height:auto; max-height:420px}
+.legend{display:flex; flex-wrap:wrap; gap:6px 16px; padding:0 18px 12px; font:12px var(--f-mono); color:var(--muted)}
+.legend i{display:inline-block; width:10px; height:10px; border-radius:50%; background:var(--steel); margin-right:6px; vertical-align:-1px}
+.legend i.t{background:var(--rebar)}
+.legend i.c{border-radius:0; background:var(--concrete); border:1px solid var(--ink)}
+.warnings{list-style:none; margin:0; padding:12px 18px; display:flex; flex-direction:column; gap:8px}
+.warnings li{display:grid; grid-template-columns:auto 1fr; gap:10px; font-size:14px; line-height:1.45}
+.warnings li::before{content:"!"; font:700 12px var(--f-mono); width:20px; height:20px; display:grid; place-items:center; border:1.5px solid var(--warn); color:var(--warn); margin-top:1px}
+.warnings li.bad::before{border-color:var(--bad); color:var(--bad)}
+.warnings li.okline::before{content:"✓"; border-color:var(--ok); color:var(--ok)}
+
+/* Note de calcul */
+.note-head{display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; padding:12px 18px; border-bottom:1.5px solid var(--ink)}
+.note-head h2{font-family:var(--f-display); font-size:24px; font-weight:600; text-transform:uppercase; margin:0}
+.btn{font:500 13px var(--f-mono); padding:8px 14px; border:1.5px solid var(--ink); background:var(--sheet); color:var(--ink); cursor:pointer}
+.btn:hover{background:var(--ink); color:var(--sheet)}
+.table-wrap{overflow-x:auto}
+table{width:100%; border-collapse:collapse; font-size:14.5px}
+th,td{text-align:left; padding:8px 18px; border-bottom:1px solid var(--line); vertical-align:top}
+td.f{font-family:var(--f-mono); font-size:13px; color:var(--muted); white-space:nowrap}
+td.v{font-family:var(--f-mono); font-size:13.5px; text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums}
+td.v b{color:var(--accent); font-weight:600}
+tr.sec td{font-family:var(--f-mono); font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:var(--rebar); padding-top:18px; border-bottom:1.5px solid var(--ink)}
+.schema{padding:8px 12px 4px}
+.schema svg{display:block; width:100%; height:auto}
+.two{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:24px; align-items:start}
+.help{padding:14px 18px 18px; display:flex; flex-direction:column; gap:10px; font-size:14.5px}
+.help ul{margin:0; padding-left:18px; display:flex; flex-direction:column; gap:4px}
+.help p{margin:0}
+
+/* SVG */
+.svg-ink{stroke:var(--ink)} .svg-fill-ink{fill:var(--ink)}
+.svg-muted{fill:var(--muted)} .svg-line{stroke:var(--line)}
+.svg-concrete{fill:var(--concrete); stroke:var(--ink)}
+.svg-steel{fill:var(--steel)} .svg-rebar{fill:var(--rebar)}
+.svg-stirrup{stroke:var(--rebar); fill:none}
+.svg-accent{stroke:var(--accent)} .svg-fill-accent{fill:var(--accent)}
+.svg-area-v{fill:var(--accent); fill-opacity:.14; stroke:var(--accent)}
+.svg-area-m{fill:var(--rebar); fill-opacity:.14; stroke:var(--rebar)}
+svg text{font-family:var(--f-mono); font-size:12px}
+
+footer{font-family:var(--f-mono); font-size:12px; color:var(--muted); display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px; border-top:1px solid var(--line); padding-top:14px}
+
+@media (max-width:900px){
+  .main,.two{grid-template-columns:1fr}
+  .result{position:static}
+}
+@media (max-width:560px){
+  .cartouche{grid-template-columns:1fr 1fr}
+  .cell:nth-child(2){border-right:0}
+  .cell:nth-child(-n+2){border-bottom:1px solid var(--line)}
+  fieldset{grid-template-columns:1fr}
+  .answer{grid-template-columns:1fr}
+  .answer > div{border-right:0; border-bottom:1px solid var(--line)}
+  .head{grid-template-columns:1fr}
+  th,td{padding:8px 12px}
+}
+@media print{
+  body{background:#fff; padding:0}
+  .no-print,.inputs,.back{display:none!important}
+  .main{grid-template-columns:1fr}
+  .result{position:static}
+  .sheet,.panel{break-inside:avoid}
+}
+/* ---------- Calcul à la demande : saisie → bouton Calculer → résultat ---------- */
+.calc-bar{padding:14px 18px 18px; border-top:1.5px solid var(--ink); display:grid; gap:10px}
+.calc-bar .warnings{padding:0; margin:0}
+.calc-bar .warnings:empty{display:none}
+.btn-calc{font:700 20px var(--f-display); letter-spacing:.06em; text-transform:uppercase; padding:14px 18px; min-height:52px;
+  border:1.5px solid var(--accent); background:var(--accent); color:var(--accent-ink); cursor:pointer; width:100%}
+.btn-calc:active{transform:translateY(1px)}
+.wait{margin:0; padding:28px 18px; color:var(--muted); font-size:15px; line-height:1.5}
+.stale{display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; padding:10px 18px;
+  background:var(--warn-bg); color:var(--ink); border-bottom:1.5px solid var(--warn); font-size:14px}
+.stale[hidden]{display:none}
+.res-nav{display:none}
+html[data-etat="saisie"] .after{display:none}
+html[data-etat="saisie"] .result > :not(.panel-title):not(.wait){display:none}
+html:not([data-etat="saisie"]) .wait{display:none}
+html[data-etat="perime"] .result > :not(.panel-title):not(.stale), html[data-etat="perime"] .after:not(.result){opacity:.45}
+
+/* ---------- Interface allégée : application et petits écrans (classe .lite posée par le script) ---------- */
+/* Note de calcul sur petit écran : les trois colonnes tiennent dans la largeur, la formule passe à la ligne */
+html.lite body{margin:0; padding-left:max(6px,env(safe-area-inset-left,0px)); padding-right:max(6px,env(safe-area-inset-right,0px))}
+html.lite .wrap{padding-left:0; padding-right:0}
+html.lite #note{table-layout:fixed; font-size:13px}
+html.lite #note th, html.lite #note td{padding:7px 5px; overflow-wrap:break-word}
+html.lite #note th:first-child, html.lite #note td:first-child{padding-left:10px; width:33%}
+html.lite #note th:last-child, html.lite #note td:last-child{padding-right:10px; width:29%}
+html.lite #note td.f{white-space:normal; overflow-wrap:anywhere; font-size:11.5px; line-height:1.45}
+html.lite #note td.v{white-space:normal; font-size:12.5px}
+html.lite #note tr.sec td{width:auto}
+html.lite #cmp{font-size:12.5px}
+html.lite #cmp th, html.lite #cmp td{padding:7px 5px; white-space:normal}
+html.lite #cmp td.v{font-size:12px}
+html.lite .avatar, html.lite .lede, html.lite .cartouche, html.lite .ref, html.lite .hint, html.lite .legend{display:none}
+html.lite .head{padding-top:12px; padding-bottom:12px}
+html.lite .fold:not(.open) #print{display:none}
+html.lite header.sheet{margin-bottom:12px}
+html.lite h1{font-size:28px; margin:2px 0 0}
+html.lite .main{gap:12px}
+html.lite .panel{margin-bottom:12px}
+html.lite .result{position:static}
+html.lite[data-etat="saisie"] .result{display:none}
+html.lite:not([data-etat="saisie"]) #form{display:none}
+html.lite .res-nav{display:block; padding:10px 18px; border-bottom:1px solid var(--line)}
+html.lite .res-nav .btn{width:100%; min-height:44px; font-size:14px}
+html.lite .calc-bar{position:sticky; bottom:0; background:var(--sheet); padding-bottom:calc(14px + env(safe-area-inset-bottom,0px)); z-index:5}
+html.lite .field input, html.lite .field select{font-size:16px}   /* évite le zoom automatique à la saisie */
+html.lite .fold > .panel-title, html.lite .fold > .note-head{cursor:pointer; border-bottom:0; align-items:center; min-height:48px; -webkit-tap-highlight-color:transparent}
+html.lite .fold > .panel-title::after, html.lite .fold > .note-head::after{content:"+"; font:500 22px var(--f-mono); color:var(--accent); margin-left:auto}
+html.lite .fold.open > .panel-title, html.lite .fold.open > .note-head{border-bottom:1.5px solid var(--ink)}
+html.lite .fold.open > .panel-title::after, html.lite .fold.open > .note-head::after{content:"−"}
+html.lite .fold:not(.open) > :not(.panel-title):not(.note-head){display:none}
+html.lite .two{gap:0}
+html:not(.lite) #note td.f{white-space:normal} html:not(.lite) #note th:first-child{min-width:230px}
+#tab th,#tab td,#arr th,#arr td{padding:7px 10px; font-size:13.5px}
+#tab td.v,#arr td.v{text-align:left; white-space:normal}
+#tab a{white-space:nowrap; font-family:var(--f-mono); font-size:12.5px; display:inline-block; padding:4px 0}
+.legend i.d{border-radius:0; height:2px; width:18px; vertical-align:3px; background:var(--muted)} .legend i.e{border-radius:0; height:3px; width:18px; vertical-align:3px; background:var(--accent)}
+.svg-case{fill:none; stroke:var(--muted); stroke-width:1; stroke-dasharray:5 3}
+.svg-env{fill:var(--accent); fill-opacity:.12; stroke:var(--accent); stroke-width:2; stroke-linejoin:round}
+html.lite #tab th,html.lite #tab td,html.lite #arr th,html.lite #arr td{padding:7px 5px; font-size:12.5px}
+html.app #print, html.app footer{display:none}
+@media print{
+  html[data-etat] #form, html[data-etat] .result, html[data-etat] .after{display:revert; opacity:1}
+  .calc-bar, .res-nav, .stale, .wait{display:none !important}
+}
+</style>
+</head>
+<body>
+<main class="wrap">
+
+  <header class="sheet">
+    <div class="head">
+      <div class="avatar"><img src="data:image/webp;base64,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" alt="Habib Mhenni" width="104" height="104"></div>
+      <div class="head-text">
+        <a class="back" href="https://calculette.mhenni.tn/">← Toutes les calculettes</a>
+        <h1>Calculette <span>poutre continue</span></h1>
+        <p class="lede">Poutre de deux à cinq travées, sous charges uniformément réparties : moments sur appuis et en travée, courbes enveloppes, aciers et arrêt des barres selon l'Eurocode 2. Saisissez les données, puis cliquez sur Calculer.</p>
+      </div>
+    </div>
+    <dl class="cartouche">
+      <div class="cell"><dt>Norme</dt><dd>EN 1992-1-1</dd></div>
+      <div class="cell"><dt>Élément</dt><dd>Poutre, 2 à 5 travées</dd></div>
+      <div class="cell"><dt>Vérifications</dt><dd>Moments · aciers · arrêts</dd></div>
+      <div class="cell"><dt>Version</dt><dd>1.0 · 2026</dd></div>
+    </dl>
+  </header>
+
+  <div class="main">
+    <form class="panel inputs" id="form" autocomplete="off" onsubmit="return false">
+      <div class="panel-title"><h2>Données</h2><span class="ref">A.1</span></div>
+      <p class="preset" id="preset" hidden></p>
+      <fieldset>
+        <legend>Travées, entre axes des appuis</legend>
+        <div class="field"><label for="n">Nombre de travées</label><div class="in"><select id="n"><option value="2">2</option><option value="3" selected>3</option><option value="4">4</option><option value="5">5</option></select></div></div>
+        <div class="field" data-t="1"><label for="l1">Portée AB</label><div class="in"><input id="l1" type="number" inputmode="decimal" min="0" step="0.05" value="5"><span class="u">m</span></div></div>
+        <div class="field" data-t="2"><label for="l2">Portée BC</label><div class="in"><input id="l2" type="number" inputmode="decimal" min="0" step="0.05" value="5"><span class="u">m</span></div></div>
+        <div class="field" data-t="3"><label for="l3">Portée CD</label><div class="in"><input id="l3" type="number" inputmode="decimal" min="0" step="0.05" value="5"><span class="u">m</span></div></div>
+        <div class="field" data-t="4"><label for="l4">Portée DE</label><div class="in"><input id="l4" type="number" inputmode="decimal" min="0" step="0.05" value="5"><span class="u">m</span></div></div>
+        <div class="field" data-t="5"><label for="l5">Portée EF</label><div class="in"><input id="l5" type="number" inputmode="decimal" min="0" step="0.05" value="5"><span class="u">m</span></div></div>
+        <div class="field"><label for="a">Largeur des appuis a</label><div class="in"><input id="a" type="number" inputmode="decimal" min="0" step="1" value="30"><span class="u">cm</span></div></div>
+      </fieldset>
+      <fieldset>
+        <legend>Section, la même dans toutes les travées</legend>
+        <div class="field"><label for="b">Largeur b<sub>w</sub></label><div class="in"><input id="b" type="number" inputmode="decimal" min="0" step="1" value="25"><span class="u">cm</span></div></div>
+        <div class="field"><label for="h">Hauteur h</label><div class="in"><input id="h" type="number" inputmode="decimal" min="0" step="1" value="40"><span class="u">cm</span></div></div>
+        <div class="field"><label for="c">Enrobage des cadres c</label><div class="in"><input id="c" type="number" inputmode="decimal" min="0" step="0.5" value="3"><span class="u">cm</span></div></div>
+        <div class="field"><label for="exposure">Classe d'exposition</label><div class="in"><select id="exposure"><option value="XC1" selected>XC1 · sec ou humide en permanence</option><option value="XC2">XC2 · humide, rarement sec</option><option value="XC3">XC3 · humidité modérée</option><option value="XC4">XC4 · alternance humide et sec</option><option value="XD1">XD1 · chlorures, humidité modérée</option><option value="XD2">XD2 · chlorures, humide</option><option value="XD3">XD3 · chlorures, alternance</option></select></div></div>
+      </fieldset>
+      <fieldset>
+        <legend>Charges, les mêmes dans toutes les travées</legend>
+        <div class="field"><label for="g">Charge permanente g</label><div class="in"><input id="g" type="number" inputmode="decimal" min="0" step="0.5" value="18"><span class="u">kN/m</span></div></div>
+        <div class="field"><label for="q">Charge d'exploitation q</label><div class="in"><input id="q" type="number" inputmode="decimal" min="0" step="0.5" value="8"><span class="u">kN/m</span></div></div>
+        <div class="field"><label for="pp">g comprend le poids propre</label><div class="in"><input id="pp" type="checkbox" checked></div></div>
+        <div class="field"><label for="q5">Exploitation du plancher ≤ 5 kN/m²</label><div class="in"><input id="q5" type="checkbox"></div></div>
+        <div class="field"><label for="meth">Méthode</label><div class="in"><select id="meth"><option value="auto" selected>Choix automatique</option><option value="forf">Forfaitaire</option><option value="caquot">Caquot</option><option value="min">Caquot minorée</option></select></div></div>
+        <p class="hint">Choix automatique : forfaitaire si les conditions C1 à C4 sont vérifiées, Caquot si C1 ne l'est pas, Caquot minorée si C1 est vérifiée mais pas C2 ou C4.</p>
+      </fieldset>
+      <fieldset>
+        <legend>Matériaux</legend>
+        <div class="field"><label for="concrete">Béton</label><div class="in"><select id="concrete"><option value="C20/25">C20/25</option><option value="C25/30" selected>C25/30</option><option value="C30/37">C30/37</option><option value="C35/45">C35/45</option><option value="C40/50">C40/50</option><option value="C45/55">C45/55</option><option value="C50/60">C50/60</option></select></div></div>
+        <div class="field"><label for="steel">Acier longitudinal</label><div class="in"><select id="steel"><option value="400">S 400 B</option><option value="500" selected>S 500 B</option></select></div></div>
+        <div class="field"><label for="gc">γ<sub>c</sub> béton</label><div class="in"><input id="gc" type="number" inputmode="decimal" min="0" step="0.05" value="1.5"></div></div>
+        <div class="field"><label for="gs">γ<sub>s</sub> acier</label><div class="in"><input id="gs" type="number" inputmode="decimal" min="0" step="0.05" value="1.15"></div></div>
+      </fieldset>
+      <fieldset>
+        <legend>Armatures</legend>
+        <div class="field"><label for="phi">Barres longitudinales</label><div class="in"><select id="phi"><option value="10">HA 10</option><option value="12" selected>HA 12</option><option value="14">HA 14</option><option value="16">HA 16</option></select></div></div>
+        <div class="field"><label for="nf">Nombre de files</label><div class="in"><select id="nf"><option value="auto" selected>Automatique</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option></select></div></div>
+        <div class="field"><label for="stirrup">Cadres, étriers, épingles</label><div class="in"><select id="stirrup"><option value="RL6" selected>RL ϕ6 (rond lisse)</option><option value="RL8">RL ϕ8 (rond lisse)</option><option value="HA8">HA 8</option><option value="HA10">HA 10</option></select></div></div>
+        <div class="field"><label for="epc">Compter les épingles dans A<sub>sw</sub></label><div class="in"><input id="epc" type="checkbox"></div></div>
+        <p class="hint">Une barre par file reste filante, en bas et en haut, sur toute la poutre. Là où elle ne suffit pas, on lui en ajoute une seconde (paquet de deux). HA 16 au plus.</p>
+      </fieldset>
+      <div class="calc-bar"><ul class="warnings" id="form-errors" aria-live="polite"></ul><button type="button" class="btn-calc" id="calc">Calculer</button></div>
+    </form>
+
+    <section class="panel result" aria-live="polite" aria-labelledby="h-res">
+      <div class="panel-title"><h2 id="h-res">Moments et aciers</h2><span class="ref">A.2</span></div>
+      <p class="wait">Saisissez les données, puis cliquez sur <b>Calculer</b>.</p>
+      <div class="res-nav"><button type="button" class="btn" id="edit">← Modifier les données</button></div>
+      <div class="stale" id="stale" hidden><span>Données modifiées : ces résultats ne sont plus à jour.</span><button type="button" class="btn" id="recalc">Recalculer</button></div>
+      <div class="verdict" id="verdict"></div>
+      <div class="answer" id="answer"></div>
+      <div class="drawing"><svg id="moments" role="img" aria-label="Poutre et courbe des moments"></svg></div>
+      <div class="legend" id="leg"><span><i class="d"></i>cas de charge</span><span><i class="e"></i>enveloppe</span></div>
+      <div class="table-wrap"><table id="tab"><thead><tr><th>Section</th><th>M<sub>Ed</sub> (kN·m)</th><th>Aciers</th><th class="no-print"></th></tr></thead><tbody></tbody></table></div>
+      <ul class="warnings" id="warnings"></ul>
+    </section>
+  </div>
+
+  <section class="panel after fold" id="elev-panel">
+    <div class="panel-title"><h2>Élévation et arrêt des barres</h2><span class="ref">A.3</span></div>
+    <div class="drawing"><svg id="elev" role="img" aria-label="Élévation du ferraillage"></svg></div>
+    <div class="legend"><span><i></i>Aciers du bas</span><span><i class="t"></i>Aciers du haut</span><span><i class="c"></i>Béton</span></div>
+    <div class="table-wrap"><table id="arr"><tbody></tbody></table></div>
+  </section>
+
+  <section class="panel after fold">
+    <div class="note-head">
+      <h2>Note de calcul</h2>
+      <button type="button" class="btn no-print" id="print" hidden>Imprimer la note</button>
+    </div>
+    <div class="table-wrap"><table id="note"><thead><tr><th>Grandeur</th><th>Formule</th><th style="text-align:right">Valeur</th></tr></thead><tbody></tbody></table></div>
+  </section>
+
+  <div class="two">
+    <section class="panel after fold" id="v-panel">
+      <div class="panel-title"><h2>Effort tranchant</h2><span class="ref">A.4</span></div>
+      <div class="schema"><svg id="tranchant" role="img" aria-label="Effort tranchant"></svg></div>
+    </section>
+    <section class="panel fold">
+      <div class="panel-title"><h2>Hypothèses</h2><span class="ref">A.5</span></div>
+      <div class="help">
+        <ul>
+          <li>Appuis simples, section et charges identiques dans toutes les travées. ELU : 1,35 g + 1,5 q sur une travée chargée, 1,35 g sur une travée déchargée.</li>
+          <li>Section rectangulaire partout : la dalle est négligée, par sécurité.</li>
+          <li>Caquot : portées fictives ℓ′ = ℓ en rive et 0,8 ℓ ailleurs, pour les moments sur appuis seulement. Minorée : g′ = 2/3 g, pour ces mêmes moments seulement.</li>
+          <li>Trois cas de charge : toutes les travées chargées, puis une travée sur deux. Effort tranchant sur appui : les deux travées voisines chargées, les suivantes non.</li>
+          <li>Limite des armatures simples : μ<sub>lim</sub> = 0,372 (S 500 B) ou 0,392 (S 400 B).</li>
+          <li>Caquot : barres arrêtées sur la courbe enveloppe, décalée de a<sub>l</sub>, puis ancrées de l<sub>bd</sub>. Longueurs arrondies aux 5 cm du côté sûr.</li>
+          <li>Forfaitaire : barres du bas arrêtées à ℓ / 10 du nu au plus, chapeaux d'un quart de la plus grande portée voisine depuis le nu, si q ≤ g.</li>
+          <li>Chapeaux sur les appuis de rive : 0,15 M<sub>0</sub>, équilibrés par les barres filantes du haut.</li>
+          <li>Effort tranchant : bielles vérifiées au nu, cadres calculés à d du nu, cot θ ≤ 2,5. Ronds lisses : f<sub>ywk</sub> = 235 MPa.</li>
+        </ul>
+        <p><strong>Non vérifié :</strong> contraintes, fissures et flèche (ELS), recouvrement des barres filantes, capacité de rotation des sections. Pour une section, l'outil Poutre donne le détail, la coupe et la vue 3D.</p>
+        <p style="color:var(--muted)">Outil pédagogique : il ne remplace pas une note de calcul vérifiée par un ingénieur.</p>
+        <a id="lien-poutre" href="https://calculette.mhenni.tn/poutre/" hidden>Poutre</a>
+      </div>
+    </section>
+  </div>
+
+  <footer>
+    <span>🄯 2025–2026 Habib Mhenni · ISET de Nabeul · CC BY-SA</span>
+    <span><a href="https://calculette.mhenni.tn/">calculette.mhenni.tn</a> / poutre continue</span>
+  </footer>
+</main>
+
+<script>
+(function () {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const NS = "http://www.w3.org/2000/svg";
+  const fr = (x, n = 2) => Number.isFinite(x) ? x.toLocaleString("fr-FR", { minimumFractionDigits: n, maximumFractionDigits: n }).replace(/^-/, "−") : "—";
+  const NOM = "ABCDEF";
+  const CMIN_DUR = { XC1: 15, XC2: 25, XC3: 25, XC4: 30, XD1: 35, XD2: 40, XD3: 45 };   // mm, classe S4
+  const STIRRUPS = {
+    RL6: { d: 6, fyk: 235, label: "RL ϕ6" }, RL8: { d: 8, fyk: 235, label: "RL ϕ8" },
+    HA8: { d: 8, fyk: null, label: "HA 8" }, HA10: { d: 10, fyk: null, label: "HA 10" }
+  };
+  const METH = { forf: "Forfaitaire", caquot: "Caquot", min: "Caquot minorée" };
+
+  function read() {
+    const v = (id) => parseFloat(String($(id).value).replace(",", ".")), n = +$("n").value;
+    return {
+      n, L: Array.from({ length: n }, (_, i) => v("l" + (i + 1))), a: v("a"), b: v("b"), h: v("h"), c: v("c"), exposure: $("exposure").value,
+      g: v("g"), q: v("q"), pp: $("pp").checked, q5: $("q5").checked, meth: $("meth").value,
+      fck: parseInt($("concrete").value.slice(1), 10), concrete: $("concrete").value, fyk: +$("steel").value, gc: v("gc"), gs: v("gs"),
+      phi: +$("phi").value, nf: $("nf").value, stirrup: $("stirrup").value, epc: $("epc").checked
+    };
+  }
+  function validate(I) {
+    const errs = [], chk = (id, ok, msg) => { $(id).parentElement.classList.toggle("invalid", !ok); if (!ok) errs.push(msg); };
+    I.L.forEach((l, i) => chk("l" + (i + 1), l >= 1 && l <= 20, `La portée ${NOM[i]}${NOM[i + 1]} doit être comprise entre 1 et 20 m.`));
+    chk("a", I.a >= 0 && I.a <= 100 && I.a / 100 < Math.min(...I.L) / 2, "La largeur des appuis doit être comprise entre 0 et 100 cm.");
+    chk("b", I.b >= 10 && I.b <= 100, "La largeur doit être comprise entre 10 et 100 cm.");
+    chk("h", I.h >= 15 && I.h <= 150, "La hauteur doit être comprise entre 15 et 150 cm.");
+    chk("c", I.c >= 1 && I.c <= 10, "L'enrobage doit être compris entre 1 et 10 cm.");
+    chk("g", I.g >= 0, "La charge permanente doit être positive ou nulle.");
+    chk("q", I.q >= 0 && !(I.pp && I.g + I.q <= 0), "La charge d'exploitation doit être positive ou nulle, et la charge totale non nulle.");
+    chk("gc", I.gc >= 1 && I.gc <= 2, "γc doit être compris entre 1 et 2.");
+    chk("gs", I.gs >= 1 && I.gs <= 2, "γs doit être compris entre 1 et 2.");
+    return errs;
+  }
+
+  /* ---------- Calcul ---------- */
+  const bas5 = (x) => Math.floor(x * 20 + 1e-6) / 20, haut5 = (x) => Math.ceil(x * 20 - 1e-6) / 20;   // multiples de 5 cm, en m
+
+  function compute(I) {
+    const W = [], N = [], sec = (t) => N.push([t]), row = (a, f, v) => N.push([a, f, v]);
+    const { n, L } = I, trav = (i) => NOM[i] + NOM[i + 1], rive = (i) => i === 0 || i === n - 1;
+
+    // 1. Charges
+    const gpp = I.pp ? 0 : 25 * I.b * I.h / 1e4, g = I.g + gpp, q = I.q, pC = 1.35 * g + 1.5 * q, pD = 1.35 * g, al0 = q / (g + q);
+    const M0 = L.map((l) => pC * l * l / 8);
+    sec("1 · Charges et moments isostatiques");
+    if (!I.pp) row("Poids propre", "25 b<sub>w</sub> h", fr(gpp) + " kN/m");
+    row("Travée chargée p (C)", "1,35 g + 1,5 q", fr(pC) + " kN/m");
+    row("Travée déchargée p (D)", "1,35 g", fr(pD) + " kN/m");
+    row("Rapport α", "q / (g + q)", fr(al0, 3));
+    M0.forEach((m, i) => row(`M<sub>0</sub> travée ${trav(i)}`, "p ℓ² / 8", fr(m, 1) + " kN·m"));
+
+    // 2. Choix de la méthode
+    const rap = L.slice(1).map((l, i) => L[i] / l);
+    const C1 = q <= 2 * g + 1e-9 || I.q5, C2 = rap.every((r) => r >= 0.8 - 1e-9 && r <= 1.25 + 1e-9), C4 = I.exposure === "XC1";
+    const auto = !C1 ? "caquot" : C2 && C4 ? "forf" : "min", meth = I.meth === "auto" ? auto : I.meth;
+    const oui = (b) => b ? "vérifiée" : "<b>non vérifiée</b>";
+    sec("2 · Choix de la méthode");
+    row("C1 · charges modérées", `q ≤ max(2 g ; 5 kN/m²) : ${fr(q, 1)} et 2 g = ${fr(2 * g, 1)} kN/m${I.q5 ? " ; plancher à 5 kN/m² au plus" : ""}`, oui(C1));
+    row("C2 · portées régulières", `0,8 ≤ ℓ<sub>i</sub> / ℓ<sub>i+1</sub> ≤ 1,25 : ${rap.map((r) => fr(r)).join(" ; ")}`, oui(C2));
+    row("C3 · même inertie", "une seule section saisie", oui(true));
+    row("C4 · fissuration", `classe ${I.exposure} ; condition remplie en XC1`, oui(C4));
+    row("Méthode", I.meth === "auto" ? "choix automatique" : "choisie", `<b>${METH[meth]}</b>`);
+    if (meth === "forf" && auto !== "forf") W.push(["bad", `Méthode forfaitaire interdite ici : ${[!C1 && "C1", !C2 && "C2", !C4 && "C4"].filter(Boolean).join(" et ")} non vérifiée${[C1, C2, C4].filter((x) => !x).length > 1 ? "s" : ""}. Prenez la méthode ${METH[auto]}.`]);
+    if (meth === "min" && !C1) W.push(["bad", "Caquot minorée interdite ici : C1 n'est pas vérifiée. Prenez la méthode de Caquot."]);
+    if (rap.some((r) => r < 0.5 || r > 2)) W.push(["warn", "Rapport de deux portées voisines hors de l'intervalle 0,5 à 2 : l'Eurocode 2 (5.5) n'autorise plus la redistribution sans vérifier la rotation."]);
+
+    // 3. Moments. Ma[i] : appui i (négatif) ; cas[k] : charges et moments d'un cas ; env(i, x) : [min, max] dans la travée i
+    const cas = []; let Ma, Mt, env, V;
+    const mu = (p, l, x) => p * x * (l - x) / 2;
+    if (meth === "forf") {
+      Ma = Array(n + 1).fill(0); const co = Array(n + 1).fill(0.15);
+      for (let i = 1; i < n; i++) { co[i] = n === 2 ? 0.6 : i === 1 || i === n - 1 ? 0.5 : 0.4; Ma[i] = -co[i] * Math.max(M0[i - 1], M0[i]); }
+      sec("3 · Moments forfaitaires");
+      for (let i = 1; i < n; i++) row(`Appui ${NOM[i]}`, `${fr(co[i], 1)} max(M<sub>0,${trav(i - 1)}</sub> ; M<sub>0,${trav(i)}</sub>)`, `<b>${fr(Ma[i], 1)}</b> kN·m`);
+      const k1 = Math.max(1.05, 1 + 0.3 * al0);
+      row("Majoration", "max(1,05 ; 1 + 0,3 α)", fr(k1, 3));
+      Mt = L.map((l, i) => {
+        const c1 = k1 * M0[i] + (Ma[i] + Ma[i + 1]) / 2, c2 = ((rive(i) ? 1.2 : 1) + 0.3 * al0) / 2 * M0[i];
+        row(`Travée ${trav(i)}, équilibre`, `${fr(k1, 3)} M<sub>0</sub> − (|M<sub>w</sub>| + |M<sub>e</sub>|) / 2`, fr(c1, 1) + " kN·m");
+        row(`Travée ${trav(i)}, minimum`, `(${rive(i) ? "1,2" : "1"} + 0,3 α) M<sub>0</sub> / 2`, fr(c2, 1) + " kN·m");
+        return Math.max(c1, c2);
+      });
+      // courbe de principe : parabole qui passe par Mt à mi-travée
+      const amp = L.map((l, i) => (Mt[i] - (Ma[i] + Ma[i + 1]) / 2) / M0[i]);
+      env = (i, x) => { const m = amp[i] * mu(pC, L[i], x) + Ma[i] * (1 - x / L[i]) + Ma[i + 1] * x / L[i]; return [m, m]; };
+      const maj = n === 2 ? 1.15 : 1.1;
+      V = L.map((l, i) => { const v0 = pC * l / 2, f = (s) => s > 0 && s < n && (s === 1 || s === n - 1) ? maj : 1; return [v0 * f(i), v0 * f(i + 1)]; });
+      sec("4 · Effort tranchant forfaitaire");
+      row("Majoration près des rives", n === 2 ? "poutre à deux travées" : "plus de deux travées", "× " + fr(maj));
+    } else {
+      const gm = meth === "min" ? 2 / 3 * g : g, lp = L.map((l, i) => rive(i) ? l : 0.8 * l), cub = lp.map((l) => l ** 3);
+      const pm = (c) => 1.35 * gm + (c ? 1.5 * q : 0);
+      const cree = (ch) => {
+        const M = Array(n + 1).fill(0);
+        for (let i = 1; i < n; i++) M[i] = -(pm(ch[i - 1]) * cub[i - 1] + pm(ch[i]) * cub[i]) / (8.5 * (lp[i - 1] + lp[i]));
+        return { ch, nom: ch.map((c) => c ? "C" : "D").join(""), M, p: ch.map((c) => c ? pC : pD) };
+      };
+      [() => 1, (i) => i % 2, (i) => 1 - i % 2].forEach((f) => cas.push(cree(L.map((_, i) => f(i)))));
+      sec("3 · Moments sur appuis" + (meth === "min" ? ", avec g′ = 2/3 g" : ""));
+      lp.forEach((l, i) => row(`Portée fictive ${trav(i)}`, rive(i) ? "ℓ′ = ℓ" : "ℓ′ = 0,8 ℓ", fr(l) + " m"));
+      if (meth === "min") row("Charges réduites", "1,35 g′ + 1,5 q ; 1,35 g′", `${fr(pm(1), 1)} ; ${fr(pm(0), 1)} kN/m`);
+      for (let i = 1; i < n; i++) cas.forEach((k, j) => row(`M<sub>${NOM[i]}</sub>, cas ${k.nom}`, j ? "" : "−(p<sub>w</sub> ℓ′<sub>w</sub>³ + p<sub>e</sub> ℓ′<sub>e</sub>³) / (8,5 (ℓ′<sub>w</sub> + ℓ′<sub>e</sub>))", fr(k.M[i], 1) + " kN·m"));
+      Ma = cas[0].M.map((_, i) => Math.min(...cas.map((k) => k.M[i])));
+      sec("4 · Moments en travée, avec les portées et la charge g réelles");
+      cas.forEach((k) => { k.x0 = []; k.Mt = []; });
+      Mt = L.map((l, i) => {
+        cas.forEach((k) => {
+          const x = Math.min(l, Math.max(0, l / 2 - (k.M[i] - k.M[i + 1]) / (k.p[i] * l)));
+          k.x0[i] = x; k.Mt[i] = mu(k.p[i], l, x) + k.M[i] * (1 - x / l) + k.M[i + 1] * x / l;
+        });
+        const m = Math.max(...cas.map((k) => k.Mt[i]));
+        cas.forEach((k) => row(`${trav(i)}, cas ${k.nom}`, `x<sub>0</sub> = ℓ/2 − (M<sub>w</sub> − M<sub>e</sub>) / (p ℓ) = ${fr(k.x0[i])} m`, (k.Mt[i] === m ? `<b>${fr(k.Mt[i], 1)}</b>` : fr(k.Mt[i], 1)) + " kN·m"));
+        return m;
+      });
+      env = (i, x) => { const v = cas.map((k) => mu(k.p[i], L[i], x) + k.M[i] * (1 - x / L[i]) + k.M[i + 1] * x / L[i]); return [Math.min(...v), Math.max(...v)]; };
+      // Effort tranchant : aux trois cas s'ajoutent, pour chaque appui, ses deux travées voisines chargées et les suivantes non
+      const casV = cas.concat(Array.from({ length: n - 1 }, (_, j) => cree(L.map((_, i) => i <= j ? 1 - (j - i) % 2 : 1 - (i - j - 1) % 2))));
+      V = L.map((l, i) => [Math.max(...casV.map((k) => k.p[i] * l / 2 + (k.M[i + 1] - k.M[i]) / l)), Math.max(...casV.map((k) => k.p[i] * l / 2 + (k.M[i] - k.M[i + 1]) / l))]);
+      sec("5 · Effort tranchant");
+    }
+    L.forEach((l, i) => row(`Travée ${trav(i)}, à droite de ${NOM[i]} et à gauche de ${NOM[i + 1]}`, meth === "forf" ? "V<sub>0</sub> = p ℓ / 2" : "p ℓ / 2 ± (M<sub>w</sub> − M<sub>e</sub>) / ℓ", `${fr(V[i][0], 1)} ; ${fr(V[i][1], 1)} kN`));
+
+    // Aciers
+    const fcd = I.fck / I.gc, fyd = I.fyk / I.gs, fctm = 0.3 * Math.pow(I.fck, 2 / 3), Es = 200000, st = STIRRUPS[I.stirrup], phT = st.d / 10, ph = I.phi / 10;
+    const alim = Math.round(3.5e-3 / (3.5e-3 + fyd / Es) * 1000) / 1000, mulim = Math.round(0.8 * alim * (1 - 0.4 * alim) * 1000) / 1000;
+    const A1 = Math.PI * ph * ph / 4, d1 = I.h - I.c - phT - ph / 2, d2 = I.h - I.c - phT - ph, b0 = I.b - 2 * (I.c + phT);
+    const plate = I.b >= 2 * I.h, asmin = (d) => Math.max(0.26 * fctm / I.fyk, 0.0013) * I.b * d;
+    const flex = (M, d) => {                                          // M en kN·m, d en cm
+      const m = Math.max(0, M) / 1000 / (I.b / 100 * d * d / 1e4 * fcd), dbl = m > mulim, al = dbl ? NaN : 1.25 * (1 - Math.sqrt(1 - 2 * m)), z = d * (1 - 0.4 * al);
+      return { mu: m, dbl, al, z, d, As: dbl ? Infinity : Math.max(M > 0 ? M / 1000 / (z / 100 * fyd) * 1e4 : 0, asmin(d)) };
+    };
+    const MR = (A, d) => { const Fs = A * 1e-4 * fyd, x = Fs / (0.8 * I.b / 100 * fcd); return Fs * (d / 100 - 0.4 * x) * 1000; };
+    const eh = (paq) => Math.max(paq ? ph * Math.SQRT2 : ph, 2, 2.5), libre = (nf) => (b0 - nf * ph) / (nf - 1);
+    // Sections : appuis (haut) et travées (bas), dans l'ordre de la poutre
+    const S = [];
+    for (let i = 0; i <= n; i++) {
+      const bord = i === 0 || i === n;
+      S.push({ app: true, i, bord, nom: `Appui ${NOM[i]}`, M: bord ? 0.15 * M0[i ? n - 1 : 0] : -Ma[i] });
+      if (i < n) S.push({ app: false, i, nom: `Travée ${trav(i)}`, M: Mt[i] });
+    }
+    const choix = (nf) => S.map((s) => {
+      const f1 = flex(s.M, d1); if (f1.As <= nf * A1 + 1e-9) return { f: f1, k: 1, A: nf * A1, ok: true };
+      if (plate) return { f: f1, k: 1, A: nf * A1, ok: false };
+      const f2 = flex(s.M, d2); return { f: f2, k: 2, A: 2 * nf * A1, ok: f2.As <= 2 * nf * A1 + 1e-9 };
+    });
+    const tient = (nf, c) => libre(nf) >= eh(c.some((x) => x.k === 2)) - 1e-9;
+    let nf = 0, ch = null;
+    const liste = I.nf === "auto" ? Array.from({ length: 29 }, (_, i) => i + 2).filter((k) => !plate || k % 2 === 0) : [+I.nf];
+    for (const k of liste) { const c = choix(k), t = tient(k, c); if (!nf || t) { nf = k; ch = c; } if (!t || c.every((x) => x.ok)) break; }
+    S.forEach((s, j) => Object.assign(s, ch[j]));
+    S.forEach((s) => { s.txt = s.k === 1 ? `${nf} HA ${I.phi}` : `${nf} × 2 HA ${I.phi}`; });
+    if (!tient(nf, ch)) W.push(["bad", `${nf} files ne tiennent pas dans la largeur : espacement libre ${fr(libre(nf) * 10, 0)} mm.`]);
+    if (plate && nf % 2) W.push(["warn", "Poutre plate : prenez un nombre pair de files."]);
+    S.filter((s) => !s.ok).forEach((s) => W.push(["bad", s.f.dbl ? `${s.nom} : μ = ${fr(s.f.mu, 3)} dépasse μlim = ${fr(mulim, 3)}. Augmentez h ou b.` : `${s.nom} : il faut ${fr(s.f.As)} cm², ${s.txt} donnent ${fr(s.A)} cm². Prenez un diamètre plus gros, plus de files ou agrandissez la section.`]));
+    let no = meth === "forf" ? 5 : 6;
+    sec(`${no++} · Aciers`);
+    row("Hauteur utile, une barre par file", "h − c − ϕ<sub>t</sub> − ϕ / 2", fr(d1, 1) + " cm");
+    if (S.some((s) => s.k === 2)) row("Hauteur utile, paquets de deux", "h − c − ϕ<sub>t</sub> − ϕ", fr(d2, 1) + " cm");
+    S.forEach((s) => row(s.nom + (s.app ? ", en haut" : ", en bas"), `${s.bord ? "0,15 M<sub>0</sub> = " + fr(s.M, 1) + " kN·m ; " : ""}μ = ${fr(s.f.mu, 3)} ; α = ${fr(s.f.al, 3)} ; z = ${fr(s.f.z, 1)} cm ; A<sub>s</sub> = ${fr(s.f.As)} cm²`, `<b>${s.txt}</b> = ${fr(s.A)} cm²`));
+    row("Espacement libre", `minimum ${fr(eh(S.some((s) => s.k === 2)) * 10, 0)} mm`, fr(libre(nf) * 10, 0) + " mm");
+    const app = (i) => S[2 * i], tra = (i) => S[2 * i + 1];
+
+    // Arrêt des barres
+    const cot = 2.5, dA = S.some((s) => s.k === 2) ? d2 : d1, zA = 0.9 * dA / 100, al = zA * cot / 2;
+    const fbd = 2.25 * 0.7 * fctm / I.gc, lbB = I.phi / 4 * fyd / fbd / 1000, haut = I.h > 25, lbH = haut ? lbB / 0.7 : lbB, MR1 = MR(nf * A1, d1);
+    const A = { bas: [], haut: [], ok: true }, dn = I.a / 200;
+    // zone [x1, x2] où f ≥ s dans la travée, par interpolation
+    const zone = (f, s, l) => {
+      const K = 600; let r = null, p = f(0);
+      for (let k = 0; k <= K; k++) {
+        const x = l * k / K, v = f(x);
+        if (v >= s && !r) r = [k && v !== p ? x - l / K * (v - s) / (v - p) : x, x];
+        else if (r && v < s && p >= s) r[1] = x - l / K * (v - s) / (v - p);
+        if (v >= s) r[1] = x; p = v;
+      }
+      return r;
+    };
+    sec(`${no++} · Arrêt des barres`);
+    if (S.some((s) => !s.ok)) { A.ok = false; row("Arrêt", "section d'acier insuffisante", "non calculé"); }
+    else if (meth === "forf" && q > g + 1e-9) {
+      A.ok = false; row("Arrêt forfaitaire", "exige q ≤ g", "ne s'applique pas");
+      W.push(["warn", "q > g : l'arrêt forfaitaire des barres ne s'applique pas. Prenez la méthode de Caquot pour arrêter les barres sur la courbe enveloppe."]);
+    } else {
+      row("Ancrage en bas l<sub>bd</sub>", `ϕ / 4 · f<sub>yd</sub> / f<sub>bd</sub>, f<sub>bd</sub> = ${fr(fbd)} MPa`, fr(lbB) + " m");
+      row("Ancrage en haut l<sub>bd</sub>", haut ? "h > 25 cm : f<sub>bd</sub> × 0,7" : "bonne adhérence", fr(lbH) + " m");
+      if (meth !== "forf") { row("Moment résistant des filantes M<sub>Rd,1</sub>", `${nf} HA ${I.phi}, d = ${fr(d1, 1)} cm`, fr(MR1, 1) + " kN·m"); row("Décalage a<sub>l</sub>", "z cot θ / 2, z = 0,9 d", fr(al) + " m"); }
+      L.forEach((l, i) => {
+        if (tra(i).k === 1) return;
+        let x1, x2;
+        if (meth === "forf") { x1 = bas5(l / 10 + dn); x2 = l - x1; row(`Bas, ${trav(i)}`, "arrêt à ℓ / 10 du nu", `${fr(x1)} m des axes`); }
+        else {
+          const z = zone((x) => env(i, x)[1], MR1, l) || [l / 2, l / 2], t1 = z[0] - al - lbB, t2 = l - z[1] - al - lbB;
+          x1 = bas5(t1); x2 = l - bas5(t2);
+          row(`Bas, ${trav(i)}`, `M = M<sub>Rd,1</sub> à ${fr(z[0])} et ${fr(z[1])} m de ${NOM[i]} ; puis a<sub>l</sub> + l<sub>bd</sub>`, `${fr(t1)} m de ${NOM[i]} ; ${fr(t2)} m de ${NOM[i + 1]}`);
+        }
+        A.bas.push({ i, x1, x2 });
+      });
+      for (let i = 1; i < n; i++) {
+        if (app(i).k === 1) continue;
+        let g1, g2;
+        if (meth === "forf") {
+          const b = Math.max(L[i - 1] / 4, L[i] / 4, lbH); g1 = g2 = haut5(b + dn);
+          row(`Chapeaux ${NOM[i]}`, "max(ℓ<sub>w</sub> / 4 ; ℓ<sub>e</sub> / 4 ; l<sub>bd</sub>) depuis le nu", `${fr(b)} m, soit ${fr(g1)} m de l'axe`);
+        } else {
+          const portee = (j, sens) => {                          // distance à l'axe où le moment négatif retombe à MRd,1
+            const l = L[j], f = (u) => -env(j, sens < 0 ? l - u : u)[0]; let u = 0; const K = 600;
+            for (let k = 1; k <= K; k++) { const v = f(l * k / K); if (v < MR1) { const p = f(l * (k - 1) / K); return l * (k - 1) / K + (p > MR1 ? l / K * (p - MR1) / (p - v) : 0); } u = l * k / K; }
+            return u;
+          };
+          const u1 = portee(i - 1, -1), u2 = portee(i, 1);
+          g1 = haut5(u1 + al + lbH); g2 = haut5(u2 + al + lbH);
+          row(`Chapeaux ${NOM[i]}`, `|M| = M<sub>Rd,1</sub> à ${fr(u1)} m à gauche et ${fr(u2)} m à droite ; puis a<sub>l</sub> + l<sub>bd</sub>`, `${fr(u1 + al + lbH)} m ; ${fr(u2 + al + lbH)} m`);
+        }
+        A.haut.push({ i, g1, g2 });
+      }
+      // Appuis de rive : effort à ancrer
+      [[0, 0, V[0][0]], [n, n - 1, V[n - 1][1]]].forEach(([s, i, v]) => {
+        const need = v * 1000 * 1.25 / fyd / 100, z = A.bas.find((k) => k.i === i);
+        const bout = z && (s === 0 ? z.x1 <= 0 : z.x2 >= L[i]); let dispo = bout ? 2 * nf * A1 : nf * A1;
+        if (z && !bout && dispo < need) { if (s === 0) z.x1 = 0; else z.x2 = L[i]; dispo = 2 * nf * A1; row(`Bas, ${trav(i)}`, `les filantes n'ancrent pas l'effort sur ${NOM[s]}`, `prolongées jusqu'à ${NOM[s]}`); }
+        row(`Section ancrée sur ${NOM[s]}`, `V a<sub>l</sub> / (z f<sub>yd</sub>) = ${fr(need)} cm²`, `${fr(dispo)} cm²`);
+        if (dispo < need) W.push(["bad", `Appui ${NOM[s]} : il faut ancrer ${fr(need)} cm², on en a ${fr(dispo)}. Prenez un diamètre plus gros ou plus de files.`]);
+      });
+      for (let j = 0; j + 1 < A.haut.length; j++) { const u = A.haut[j], v = A.haut[j + 1]; if (v.i === u.i + 1 && u.g2 + v.g1 >= L[u.i] - 1e-9) W.push(["info", `Les chapeaux de ${NOM[u.i]} et de ${NOM[v.i]} se rejoignent : on les prolonge sur toute la travée ${trav(u.i)}.`]); }
+    }
+
+    // Cours d'armatures d'âme
+    const ne = Math.floor((nf - 2) / 2), np = (nf - 2) % 2, nBr = 2 + 2 * ne + (I.epc ? np : 0), Asw = nBr * Math.PI * st.d * st.d / 4;
+    const compo = "cadre" + (ne ? ` + ${ne} étrier${ne > 1 ? "s" : ""}` : "") + (np ? " + 1 épingle" : "");
+    const fywk = st.fyk || I.fyk, fywd = fywk / I.gs, bmm = I.b * 10, nu1 = 0.6 * (1 - I.fck / 250), wmin = 0.08 * Math.sqrt(I.fck) / fywk * bmm;
+    sec(`${no++} · Cours d'armatures d'âme`);
+    row("Un cours", `${compo} ${st.label}`, `${nBr} brins comptés, A<sub>sw</sub> = ${fr(Asw, 0)} mm²`);
+    const cours = L.map((l, i) => {
+      const bout = [0, 1].map((e) => {
+        const s = i + e, bord = s === 0 || s === n, sc = bord ? tra(i) : app(s), dd = sc.f.d * 10, z = 0.9 * dd, v = V[i][e], vn = v - pC * dn, vd = Math.max(0, v - pC * (dn + dd / 1000));
+        const Rm = (c) => bmm * z * nu1 * fcd / (c + 1 / c) / 1000; let c = 2.5, crush = false;
+        if (vn > Rm(2.5)) { const r = 2 * vn * 1000 / (bmm * z * nu1 * fcd); if (r > 1) { crush = true; c = 1; } else c = 1 / Math.tan(Math.asin(r) / 2); }
+        const As = bord ? (A.bas.some((k) => k.i === i && (e ? k.x2 >= l : k.x1 <= 0)) ? sc.A : nf * A1) : sc.A;
+        const k = Math.min(2, 1 + Math.sqrt(200 / dd)), rho = Math.min(0.02, As * 100 / (bmm * dd));
+        const Rc = Math.max(0.18 / I.gc * k * Math.pow(100 * rho * I.fck, 1 / 3), 0.035 * Math.pow(k, 1.5) * Math.sqrt(I.fck)) * bmm * dd / 1000;
+        const smax = Math.min(Asw / wmin, 0.75 * dd) / 10, Rs = (x) => Asw * z * fywd * c / (x * 10) / 1000, s0 = vd > Rc ? Rs(1) / vd : Infinity;
+        if (crush) W.push(["bad", `Travée ${trav(i)}, près de ${NOM[s]} : VEd = ${fr(vn, 1)} kN écrase les bielles. Augmentez b, h ou la classe de béton.`]);
+        return { nom: NOM[s], v, vn, vd, Rc, c, s0, smax, Rs, s: Math.max(1, Math.floor(Math.min(s0, smax) + 1e-9)) };
+      });
+      const ln = (l - 2 * dn) * 100, sc = Math.max(1, Math.floor(Math.min(...bout.map((b) => b.smax)) + 1e-9));
+      bout.forEach((b) => {                                          // longueur, depuis le nu, où l'espacement central ne suffit pas
+        b.xl = b.s < sc ? Math.min(ln, Math.max(0, (b.vn - Math.max(b.Rs(sc), b.vd <= b.Rc ? b.vn : 0)) / pC * 100)) : 0;
+        b.nb = b.s < sc ? Math.max(0, Math.ceil((b.xl - b.s / 2) / b.s - 1e-9)) : 0;
+      });
+      const [p, r] = bout; let pos = [], txt;
+      const file = (b) => Array.from({ length: b.nb + 1 }, (_, k) => b.s / 2 + k * b.s), g1 = file(p), g2 = file(r), trou = ln - g1[p.nb] - g2[r.nb];
+      if (trou > 0) {
+        const k = Math.max(1, Math.ceil(trou / sc - 1e-9)), e = trou / k;
+        pos = g1.concat(Array.from({ length: k - 1 }, (_, j) => g1[p.nb] + (j + 1) * e), g2.slice().reverse().map((x) => ln - x));
+        txt = [fr(p.s / 2, 1), p.nb && `${p.nb} × ${p.s}`, `${k} × ${fr(e, Math.abs(e - Math.round(e)) < 0.05 ? 0 : 1)}`, r.nb && `${r.nb} × ${r.s}`, fr(r.s / 2, 1)].filter(Boolean).join(" + ");
+      } else {
+        const s = Math.min(p.s, r.s), k = Math.max(1, Math.ceil((ln - s) / s - 1e-9)), e = (ln - s) / k;
+        pos = Array.from({ length: k + 1 }, (_, j) => s / 2 + j * e); txt = `${fr(s / 2, 1)} + ${k} × ${fr(e, 1)} + ${fr(s / 2, 1)}`;
+      }
+      bout.forEach((b) => row(`${trav(i)}, près de ${b.nom}`, `V<sub>Ed</sub> au nu ${fr(b.vn, 1)} ; à d ${fr(b.vd, 1)} ; V<sub>Rd,c</sub> ${fr(b.Rc, 1)} kN ; cot θ = ${fr(b.c)} ; s ≤ min(${b.s0 === Infinity ? "–" : fr(b.s0, 1)} ; ${fr(b.smax, 1)}) cm`, `s = <b>${b.s} cm</b>`));
+      row(`${trav(i)}, de nu à nu`, `espacement central ≤ ${sc} cm`, txt + " cm");
+      const m = Math.min(p.s, r.s); if (m < 7) W.push([m < 5 ? "bad" : "warn", `Travée ${trav(i)} : cours tous les ${m} cm, trop serré pour bétonner. Ajoutez des files ou passez aux HA 8.`]);
+      return { bout, sc, pos, txt };
+    });
+
+    const cnom = Math.max(st.d, CMIN_DUR[I.exposure], 10) + 10;
+    if (I.c * 10 < cnom - 1e-9) W.push(["warn", `Enrobage insuffisant pour la classe ${I.exposure} : prévoir au moins ${fr(cnom / 10, 1)} cm.`]);
+    return { I, W, N, n, L, trav, rive, g, q, pC, pD, M0, meth, auto, C1, C2, C4, cas, Ma, Mt, env, V, S, nf, A, al, lbB, lbH, MR1, cours, compo, st, dn, nBr };
+  }
+
+  /* ---------- Dessins ---------- */
+  function el(tag, attrs, parent) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+  function text(p, x, y, t, anchor = "middle", cls = "svg-fill-ink") { const e = el("text", { x, y, "text-anchor": anchor, class: cls }, p); e.textContent = t; return e; }
+  const line = (p, x1, y1, x2, y2, cls = "svg-ink", w = 1, extra = {}) => el("line", Object.assign({ x1, y1, x2, y2, class: cls, "stroke-width": w }, extra), p);
+  function dimH(svg, x1, x2, y, label) { line(svg, x1, y, x2, y); [x1, x2].forEach((x) => line(svg, x, y - 4, x, y + 4)); text(svg, (x1 + x2) / 2, y - 6, label); }
+  // Appui : triangle isocèle blanc ; fixe : trois traits obliques ; mobile : deux cercles sur un support hachuré
+  function appui(svg, x, y, fixe) {
+    el("path", { d: `M${x},${y} l-7,12 h14 Z`, fill: "#fff", class: "svg-ink", "stroke-width": 1.2 }, svg);
+    let b = y + 12;
+    if (!fixe) { [-3.5, 3.5].forEach((u) => el("circle", { cx: x + u, cy: b + 3, r: 2.6, fill: "#fff", class: "svg-ink", "stroke-width": 1 }, svg)); b += 6; }
+    line(svg, x - 10, b, x + 10, b); [-6, 0, 6].forEach((u) => line(svg, x + u + 3, b, x + u - 2, b + 5));
+  }
+  const etroit = () => document.documentElement.classList.contains("lite");
+  function cadre(id, W, H) { const s = $(id); s.innerHTML = ""; s.setAttribute("viewBox", `0 0 ${W} ${H}`); return s; }
+  const axes = (R) => R.L.reduce((t, l) => t.concat(t[t.length - 1] + l), [0]);
+
+  function drawMoments(R) {
+    const W = etroit() ? 400 : 600, svg = cadre("moments", W, 330), X = axes(R), pad = 26, k = (W - 2 * pad) / X[R.n], x = (v) => pad + v * k;
+    // poutre chargée
+    const y0 = 52; for (let u = 0; u <= X[R.n] + 1e-9; u += X[R.n] / (W / 14)) { line(svg, x(u), 26, x(u), y0 - 5, "svg-accent"); el("path", { d: `M${x(u)},${y0 - 2} l-2.5,-6 h5 Z`, class: "svg-fill-accent" }, svg); }
+    line(svg, x(0), 26, x(X[R.n]), 26, "svg-accent"); text(svg, W / 2, 16, `p = ${fr(R.pC, 1)} kN/m (chargée) · ${fr(R.pD, 1)} (déchargée)`, "middle", "svg-fill-accent");
+    line(svg, x(0), y0, x(X[R.n]), y0, "svg-ink", 3);
+    X.forEach((v, i) => { appui(svg, x(v), y0 + 1, i === 0); text(svg, x(v) + (i ? -13 : 14), y0 + 17, NOM[i], i ? "end" : "start"); });
+    R.L.forEach((l, i) => text(svg, x(X[i] + l / 2), y0 + 17, fr(l) + (etroit() && R.n > 3 ? "" : " m"), "middle", "svg-muted"));
+    // moments, positifs vers le bas
+    const mx = Math.max(...R.Mt, 1), mn = Math.max(...R.Ma.map((m) => -m), 1), sy = 190 / (mx + mn), yb = 100 + mn * sy, y = (m) => yb + m * sy, P = 40;
+    const pts = (i, f) => Array.from({ length: P + 1 }, (_, j) => { const u = R.L[i] * j / P; return [x(X[i] + u), y(f(u))]; });
+    const D = (p) => "M" + p.map((v) => v.map((w) => w.toFixed(1)).join(",")).join(" L");
+    let hi = [], lo = [];
+    R.L.forEach((l, i) => { hi = hi.concat(pts(i, (u) => Math.max(0, R.env(i, u)[1]))); lo = lo.concat(pts(i, (u) => Math.min(0, R.env(i, u)[0]))); });
+    el("path", { d: D(hi.concat(lo.reverse())) + " Z", class: "svg-env" }, svg);
+    R.cas.forEach((c) => R.L.forEach((l, i) => el("path", { d: D(pts(i, (u) => c.p[i] * u * (l - u) / 2 + c.M[i] * (1 - u / l) + c.M[i + 1] * u / l)), class: "svg-case" }, svg)));
+    line(svg, x(0), yb, x(X[R.n]), yb, "svg-ink", 1.5);
+    R.Ma.forEach((m, i) => { if (m < 0) text(svg, x(X[i]), y(m) - 6, fr(m, 1)); });
+    R.Mt.forEach((m, i) => text(svg, x(X[i] + R.L[i] * (R.n > 1 && i === 0 ? 0.42 : i === R.n - 1 ? 0.58 : 0.5)), y(m) + 16, fr(m, 1)));
+    $("leg").hidden = !R.cas.length;
+  }
+  function drawTranchant(R) {
+    const W = etroit() ? 400 : 560, svg = cadre("tranchant", W, 240), X = axes(R), pad = 34, k = (W - 2 * pad) / X[R.n], x = (v) => pad + v * k, m = Math.max(...R.V.flat()), sy = 80 / m, y0 = 120;
+    R.L.forEach((l, i) => {
+      const [a, b] = R.V[i], za = Math.min(l, a / R.pC), zb = Math.min(l, b / R.pC);
+      el("path", { d: `M${x(X[i])},${y0} V${y0 - a * sy} L${x(X[i] + za)},${y0} Z`, class: "svg-area-v" }, svg);
+      el("path", { d: `M${x(X[i + 1])},${y0} V${y0 + b * sy} L${x(X[i + 1] - zb)},${y0} Z`, class: "svg-area-v" }, svg);
+      text(svg, x(X[i]) + (i ? 3 : 0), y0 - a * sy - 6, fr(a, 1), i ? "start" : "middle"); text(svg, x(X[i + 1]) - (i < R.n - 1 ? 3 : 0), y0 + b * sy + 15, fr(b, 1), i < R.n - 1 ? "end" : "middle");
+    });
+    line(svg, x(0), y0, x(X[R.n]), y0, "svg-ink", 1.5); X.forEach((v, i) => text(svg, x(v) + (i ? 5 : -5), y0 + (i === R.n ? -6 : 15), NOM[i], i ? "start" : "end"));
+    text(svg, W / 2, 232, "valeurs maximales à l'axe des appuis, en kN", "middle", "svg-muted");
+  }
+  function drawElev(R) {
+    const lt = etroit(), W = lt ? 400 : 1100, H = lt ? 170 : 210, svg = cadre("elev", W, H), X = axes(R), T = X[R.n], dn = Math.max(R.dn, 0.05), pad = lt ? 14 : 40, k = (W - 2 * pad) / (T + 2 * dn), x = (v) => pad + (v + dn) * k;
+    const h = lt ? 54 : 70, y0 = lt ? 48 : 62;
+    X.forEach((v) => el("rect", { x: x(v - dn), y: y0 + h, width: 2 * dn * k, height: 22, class: "svg-concrete" }, svg));
+    el("rect", { x: x(-dn), y: y0, width: (T + 2 * dn) * k, height: h, class: "svg-concrete", "stroke-width": 1.5 }, svg);
+    R.cours.forEach((c, i) => c.pos.forEach((p) => line(svg, x(X[i] + R.dn + p / 100), y0 + 5, x(X[i] + R.dn + p / 100), y0 + h - 5, "svg-stirrup", lt ? 0.5 : 0.8)));
+    const bar = (a, b, y, cls) => el("rect", { x: x(a), y, width: Math.max(1, (b - a) * k), height: 3, class: cls }, svg), e = dn * 0.6;
+    bar(-e, T + e, y0 + 5, "svg-rebar"); bar(-e, T + e, y0 + h - 8, "svg-steel");
+    if (R.A.ok) {
+      R.A.haut.forEach((c) => {
+        const g = Math.max(-e, X[c.i] - c.g1), d = Math.min(T + e, X[c.i] + c.g2); bar(g, d, y0 + 12, "svg-rebar");
+        if (!lt) { const y = y0 - 14 - (R.L[Math.min(c.i, R.n - 1)] * k < 230 && c.i % 2 ? 22 : 0); dimH(svg, x(g), x(X[c.i]), y, fr(c.g1)); dimH(svg, x(X[c.i]), x(d), y, fr(c.g2)); }
+      });
+      R.A.bas.forEach((c) => {
+        const a = c.i === 0 && c.x1 <= 0 ? -e : X[c.i] + c.x1, b = c.i === R.n - 1 && c.x2 >= R.L[c.i] ? T + e : X[c.i] + c.x2; bar(a, b, y0 + h - 15, "svg-steel");
+        if (!lt) dimH(svg, x(a), x(b), y0 + h + 44, fr(b - a));
+      });
+    }
+    X.forEach((v, i) => text(svg, x(v), y0 + h + (lt ? 38 : 60), NOM[i]));
+    if (lt) R.L.forEach((l, i) => text(svg, x(X[i] + l / 2), y0 + h + 16, fr(l), "middle", "svg-muted"));
+  }
+
+  /* ---------- Rendu ---------- */
+  function lien(R, s) {                                          // section envoyée à l'outil Poutre
+    const I = R.I, i = s.i, bs = s.app ? [i > 0 && R.cours[i - 1].bout[1], i < R.n && R.cours[i].bout[0]].filter(Boolean) : i === 0 ? [R.cours[0].bout[0]] : i === R.n - 1 ? [R.cours[i].bout[1]] : R.cours[i].bout;
+    const b = bs.reduce((u, v) => v.vd > u.vd ? v : u), f = (v) => String(Math.round(v * 10) / 10);
+    const q = { b: I.b, h: I.h, c: I.c, beton: I.concrete, acier: I.fyk, expo: I.exposure, phi: I.phi, phi2: "same", files: R.nf, cadre: I.stirrup, epingle: I.epc ? 1 : 0, med: f(s.M), ved: f(b.vn), vedd: f(b.vd) };
+    if (!s.app) { q.lfl = R.L[i]; q.kfl = R.rive(i) ? 1.3 : 1.5; if (R.L[i] > 0) q.montage = I.phi; }
+    return $("lien-poutre").href + "?" + new URLSearchParams(q);
+  }
+  function render() {
+    const R = compute(read()), bad = R.W.filter((w) => w[0] === "bad").length, warn = R.W.filter((w) => w[0] === "warn").length;
+    $("verdict").innerHTML = bad ? `<span class="chip bad">À revoir</span><span>La poutre ne convient pas : voir ci-dessous.</span>` : warn ? `<span class="chip warn">À vérifier</span><span>${warn} point${warn > 1 ? "s" : ""} d'attention.</span>` : `<span class="chip ok">Vérifié</span><span>Flexion et effort tranchant à l'ELU.</span>`;
+    const iA = R.Ma.indexOf(Math.min(...R.Ma)), iT = R.Mt.indexOf(Math.max(...R.Mt));
+    $("answer").innerHTML = `<div><span class="k">Méthode</span><span class="v">${METH[R.meth]}</span><span class="s">C1 ${R.C1 ? "✓" : "✗"} · C2 ${R.C2 ? "✓" : "✗"} · C3 ✓ · C4 ${R.C4 ? "✓" : "✗"}</span></div>
+      <div><span class="k">Sur appui, max</span><span class="v num">${fr(R.Ma[iA], 1)}</span><span class="s">kN·m sur ${NOM[iA]}</span></div>
+      <div><span class="k">En travée, max</span><span class="v num">${fr(R.Mt[iT], 1)}</span><span class="s">kN·m dans ${R.trav(iT)}</span></div>`;
+    $("tab").tBodies[0].innerHTML = R.S.map((s) => `<tr><td>${s.nom}</td><td class="v">${s.bord ? `0<br><small>(0,15 M<sub>0</sub> = ${fr(s.M, 1)})</small>` : fr(s.app ? -s.M : s.M, 1)}</td><td class="v"><b>${s.txt}</b><br><small>${fr(s.A)} ${s.ok ? "≥" : "&lt;"} ${fr(s.f.As)} cm²</small></td><td class="no-print">${s.bord || !(s.M > 0) ? "" : `<a href="${lien(R, s).replace(/&/g, "&amp;")}">Détail →</a>`}</td></tr>`).join("");
+    const list = R.W.filter((w) => w[0] !== "info").concat(R.W.filter((w) => w[0] === "info"));
+    $("warnings").innerHTML = list.length ? list.map(([l, t]) => `<li class="${l === "bad" ? "bad" : l === "info" ? "okline" : ""}">${t}</li>`).join("") : `<li class="okline">Enrobage, espacements et sections d'acier conformes.</li>`;
+    $("note").tBodies[0].innerHTML = R.N.map((r) => r.length === 1 ? `<tr class="sec"><td colspan="3">${r[0]}</td></tr>` : `<tr><td>${r[0]}</td><td class="f">${r[1]}</td><td class="v">${r[2]}</td></tr>`).join("");
+    const HA = `${R.nf} HA ${R.I.phi}`, T = [["Filantes", `${HA} en bas et ${HA} en haut, de A à ${NOM[R.n]}`]];
+    if (R.A.ok) {
+      const cote = (d, s) => d > 0 ? `à ${fr(d)} m de ${NOM[s]}` : s === 0 || s === R.n ? `au bout de la poutre, sur ${NOM[s]}` : d < 0 ? `à ${fr(-d)} m au-delà de ${NOM[s]}` : `sur l'axe de ${NOM[s]}`;
+      R.A.bas.forEach((c) => T.push([`Bas, travée ${R.trav(c.i)}`, `${HA} de plus : ${cote(c.x1, c.i)}, jusqu'${cote(R.L[c.i] - c.x2, c.i + 1)}`]));
+      R.A.haut.forEach((c) => T.push([`Chapeaux sur ${NOM[c.i]}`, `${HA} de ${fr(c.g1 + c.g2)} m : ${fr(c.g1)} m à gauche de l'axe, ${fr(c.g2)} m à droite`]));
+    } else T.push(["Renforts", "arrêt non calculé, voir les points d'attention"]);
+    R.cours.forEach((c, i) => T.push([`Cours, travée ${R.trav(i)}`, `${R.compo} ${R.st.label} : ${c.txt} cm, de nu à nu`]));
+    $("arr").tBodies[0].innerHTML = T.map(([a, b]) => `<tr><td>${a}</td><td class="v">${b}</td></tr>`).join("");
+    window.__calc = R; dessins();
+  }
+  function dessins() { const R = window.__calc; if (!R) return; drawMoments(R); drawTranchant(R); drawElev(R); }
+
+  // ---------- États de la page : saisie → (Calculer) → résultat ----------
+  // Rien n'est calculé pendant la saisie. Le calcul et les dessins ne partent qu'au clic sur « Calculer ».
+  const root = document.documentElement, isApp = !!window.Capacitor, mqLite = matchMedia("(max-width: 720px)");
+  let pushed = false;
+  function champs() { const n = +$("n").value; document.querySelectorAll("[data-t]").forEach((e) => { e.hidden = +e.dataset.t > n; }); }
+  function setLite() { root.classList.toggle("lite", isApp || mqLite.matches); root.classList.toggle("app", isApp); dessins(); }
+  function setEtat(e) { root.dataset.etat = e; $("stale").hidden = e !== "perime"; }
+  function touch() { $("form-errors").innerHTML = ""; if (root.dataset.etat === "resultat") setEtat("perime"); }
+  function calculer() {
+    const errs = validate(read());
+    $("form-errors").innerHTML = errs.map((e) => `<li class="bad">${e}</li>`).join("");
+    if (errs.length) { $("form-errors").scrollIntoView({ block: "center" }); return; }
+    render(); setEtat("resultat");
+    if (root.classList.contains("lite")) {
+      if (!pushed) { history.pushState({ etat: "resultat" }, ""); pushed = true; }   // le bouton retour du téléphone ramène à la saisie
+      window.scrollTo(0, 0);
+    } else document.querySelector(".result").scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+  window.addEventListener("popstate", () => { pushed = false; setEtat("saisie"); window.scrollTo(0, 0); });
+  document.querySelectorAll(".fold").forEach((s) => s.querySelector(":scope > .panel-title, :scope > .note-head").addEventListener("click", (e) => {
+    if (root.classList.contains("lite") && !e.target.closest("button")) s.classList.toggle("open");
+  }));
+  mqLite.addEventListener("change", setLite);
+  $("calc").addEventListener("click", calculer); $("recalc").addEventListener("click", calculer);
+  $("edit").addEventListener("click", () => { if (pushed) history.back(); else { setEtat("saisie"); window.scrollTo(0, 0); } });
+  $("form").addEventListener("input", touch); $("form").addEventListener("change", () => { champs(); touch(); });
+  try { if (window.self === window.top) { $("print").hidden = false; $("print").addEventListener("click", () => window.print()); } } catch (e) {}
+
+  // Liens préremplis depuis le cours : ils remplissent les champs, ils ne lancent jamais le calcul.
+  function prefill() {
+    const q = new URLSearchParams(location.search); let used = false;
+    const pick = (id, k = id) => { const v = q.get(k); if (v != null && [...$(id).options].some((o) => o.value === v)) { $(id).value = v; used = true; } };
+    const num = (id, k = id) => { const v = (q.get(k) || "").trim().replace(",", "."); if (/^\d+(\.\d+)?$/.test(v)) { $(id).value = v; used = true; } };
+    const box = (id, k = id) => { const v = q.get(k); if (v === "1" || v === "0") { $(id).checked = v === "1"; used = true; } };
+    const l = (q.get("l") || "").split(",").map((v) => v.trim());
+    if (l.length >= 2 && l.length <= 5 && l.every((v) => /^\d+(\.\d+)?$/.test(v))) { $("n").value = l.length; l.forEach((v, i) => { $("l" + (i + 1)).value = v; }); used = true; }
+    num("a"); num("b"); num("h"); num("c"); num("g"); num("q"); box("pp"); box("q5"); pick("meth"); pick("exposure", "expo"); pick("concrete", "beton"); pick("steel", "acier");
+    pick("phi"); pick("nf", "files"); pick("stirrup", "cadre"); box("epc", "epingle"); champs();
+    if (!used) return;
+    const nb = (k) => (/^\d{1,2}$/.test(q.get(k) || "") ? q.get(k) : ""), ex = nb("ex"), ch = nb("ch");
+    $("preset").textContent = `Données préremplies${ex ? ` : exercice ${ex}${ch ? ` du chapitre ${ch}` : ""}` : ""}. Calculez d'abord à la main, puis cliquez sur Calculer pour vérifier.`;
+    $("preset").hidden = false;
+  }
+  prefill(); setLite(); setEtat("saisie");
+})();
+</script>
+</body>
+</html>
