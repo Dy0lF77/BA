@@ -261,14 +261,14 @@ html.app #print, html.app footer{display:none}
       <div class="head-text">
         <a class="back" href="https://calculette.mhenni.tn/">← Toutes les calculettes</a>
         <h1>Calculette <span>poutre flexion</span></h1>
-        <p class="lede">Dimensionnement et ferraillage d'une poutre rectangulaire en béton armé selon l'Eurocode 2. Saisissez les données, puis cliquez sur Calculer pour obtenir le ferraillage et la note de calcul complète.</p>
+        <p class="lede">Dimensionnement et ferraillage d'une poutre rectangulaire ou en T, d'une nervure ou d'une bande de dalle en béton armé selon l'Eurocode 2. Saisissez les données, puis cliquez sur Calculer pour obtenir le ferraillage et la note de calcul complète.</p>
       </div>
     </div>
     <dl class="cartouche">
       <div class="cell"><dt>Norme</dt><dd>EN 1992-1-1</dd></div>
-      <div class="cell"><dt>Élément</dt><dd>Poutre isostatique</dd></div>
-      <div class="cell"><dt>Vérifications</dt><dd>Flexion · effort tranchant</dd></div>
-      <div class="cell"><dt>Version</dt><dd>3.0 · 2026</dd></div>
+      <div class="cell"><dt>Élément</dt><dd>Poutre · nervure · dalle</dd></div>
+      <div class="cell"><dt>Vérifications</dt><dd>ELU · effort tranchant · ELS</dd></div>
+      <div class="cell"><dt>Version</dt><dd>3.1 · 2026</dd></div>
     </dl>
   </header>
 
@@ -279,9 +279,17 @@ html.app #print, html.app footer{display:none}
 
       <fieldset>
         <legend>Géométrie de la section</legend>
-        <div class="field"><label for="bw">Largeur b<sub>w</sub></label><div class="in"><input id="bw" type="number" inputmode="decimal" min="10" max="100" step="1" value="30"><span class="u">cm</span></div></div>
-        <div class="field"><label for="h">Hauteur h</label><div class="in"><input id="h" type="number" inputmode="decimal" min="15" max="150" step="1" value="60"><span class="u">cm</span></div></div>
-        <div class="field"><label for="c">Enrobage des cadres c</label><div class="in"><input id="c" type="number" inputmode="decimal" min="1" max="10" step="0.5" value="3"><span class="u">cm</span></div></div>
+        <div class="field" ><label for="elem">Élément</label><div class="in"><select id="elem"><option value="rect">Poutre rectangulaire</option><option value="te">Poutre en T</option><option value="nervure">Nervure (une barre, sans cadre)</option><option value="dalle">Dalle portant dans un sens</option></select></div></div>
+        <div class="field" data-elem="dalle"><label for="blarg">Largeur de la dalle <small>(vide : bande de 1 m)</small></label><div class="in"><input id="blarg" type="number" inputmode="decimal" min="0" step="0.05" value=""><span class="u">m</span></div></div>
+        <div class="field" data-elem="rect te nervure"><label for="bw">Largeur b<sub>w</sub></label><div class="in"><input id="bw" type="number" inputmode="decimal" min="5" max="100" step="1" value="30"><span class="u">cm</span></div></div>
+        <div class="field"><label for="h">Hauteur ou épaisseur h</label><div class="in"><input id="h" type="number" inputmode="decimal" min="15" max="150" step="1" value="60"><span class="u">cm</span></div></div>
+        <div class="field"><label for="c">Enrobage c <small>(des cadres, ou des barres sans cadre)</small></label><div class="in"><input id="c" type="number" inputmode="decimal" min="1" max="10" step="0.5" value="3"><span class="u">cm</span></div></div>
+        <div class="field" data-elem="te nervure"><label for="hf">Épaisseur de la table h<sub>f</sub></label><div class="in"><input id="hf" type="number" inputmode="decimal" min="0" step="1" value="15"><span class="u">cm</span></div></div>
+        <div class="field" data-elem="te nervure"><label for="tbl">Largeur de la table</label><div class="in"><select id="tbl"><option value="beff">beff connue</option><option value="calc">beff à calculer</option></select></div></div>
+        <div class="field" data-elem="te nervure" data-tbl="beff"><label for="beff">Largeur participante b<sub>eff</sub></label><div class="in"><input id="beff" type="number" inputmode="decimal" min="0" step="1" value="120"><span class="u">cm</span></div></div>
+        <div class="field" data-elem="te nervure" data-tbl="calc"><label for="bi1">Débord b<sub>1</sub> <small>(demi-distance libre entre âmes)</small></label><div class="in"><input id="bi1" type="number" inputmode="decimal" min="0" step="1" value="150"><span class="u">cm</span></div></div>
+        <div class="field" data-elem="te nervure" data-tbl="calc"><label for="bi2">Débord b<sub>2</sub> <small>(0 pour une poutre de rive)</small></label><div class="in"><input id="bi2" type="number" inputmode="decimal" min="0" step="1" value="150"><span class="u">cm</span></div></div>
+        <div class="field" data-elem="te nervure" data-tbl="calc"><label for="l0">Distance entre moments nuls ℓ<sub>0</sub> <small>(vide : ℓ<sub>0</sub> = L)</small></label><div class="in"><input id="l0" type="number" inputmode="decimal" min="0" step="0.1" value=""><span class="u">m</span></div></div>
         <div class="field"><label for="exposure">Classe d'exposition</label><div class="in"><select id="exposure">
           <option value="XC1" selected>XC1 · sec ou humide en permanence</option>
           <option value="XC2">XC2 · humide, rarement sec</option>
@@ -304,16 +312,23 @@ html.app #print, html.app footer{display:none}
         <div class="field" data-mode="charges"><label for="ppi">g comprend le poids propre</label><div class="in"><input id="ppi" type="checkbox"></div></div>
         <div class="field" data-mode="charges"><label for="q">Charge d'exploitation q</label><div class="in"><input id="q" type="number" inputmode="decimal" min="0" step="0.5" value="5"><span class="u">kN/m</span></div></div>
         <div class="field" data-mode="pu" hidden><label for="p">Charge répartie p<sub>Ed</sub> <small>(ELU)</small></label><div class="in"><input id="p" type="number" inputmode="decimal" min="0" step="0.5" value="80"><span class="u">kN/m</span></div></div>
-        <div class="field" data-mode="pu" hidden><label for="fed">Charge concentrée F<sub>Ed</sub> <small>(ELU)</small></label><div class="in"><input id="fed" type="number" inputmode="decimal" min="0" step="1" value="0"><span class="u">kN</span></div></div>
-        <div class="field" data-mode="pu" hidden><label for="xf">Distance de F<sub>Ed</sub> à l'axe de l'appui</label><div class="in"><input id="xf" type="number" inputmode="decimal" min="0" step="0.05" value="0.9"><span class="u">m</span></div></div>
+        <div class="field" data-mode="pu" data-elem="rect te nervure" hidden><label for="fed">Charge concentrée F<sub>Ed</sub> <small>(ELU)</small></label><div class="in"><input id="fed" type="number" inputmode="decimal" min="0" step="1" value="0"><span class="u">kN</span></div></div>
+        <div class="field" data-mode="pu" data-elem="rect te nervure" hidden><label for="xf">Distance de F<sub>Ed</sub> à l'axe de l'appui</label><div class="in"><input id="xf" type="number" inputmode="decimal" min="0" step="0.05" value="0.9"><span class="u">m</span></div></div>
         <div class="field" data-mode="charges pu"><label for="L">Portée entre axes L</label><div class="in"><input id="L" type="number" inputmode="decimal" min="1" max="20" step="0.1" value="6"><span class="u">m</span></div></div>
         <div class="field" data-mode="charges pu"><label for="a">Largeur des appuis a</label><div class="in"><input id="a" type="number" inputmode="decimal" min="0" max="100" step="1" value="30"><span class="u">cm</span></div></div>
-        <p class="hint" data-mode="charges">Poutre sur deux appuis simples, charges uniformément réparties. Le poids propre (25 kN/m³) est ajouté, sauf si la case est cochée.</p>
+        <p class="hint" data-mode="charges">Poutre sur deux appuis simples, charges uniformément réparties. Le poids propre (25 b<sub>w</sub> h) est ajouté, sauf si la case est cochée ; celui de la table d'une section en T se compte dans g.</p>
+        <p class="hint" data-elem="dalle">Dalle : les charges sont par m², les moments et les efforts tranchants par mètre de largeur.</p>
+        <div class="field" data-mode="charges"><label for="psi2">Usage (coefficient ψ<sub>2</sub>)</label><div class="in"><select id="psi2"><option value="0.3">A, B · habitation, bureaux : 0,3</option><option value="0.6">C, D · réunion, commerces : 0,6</option><option value="0.8">E · stockage : 0,8</option><option value="0">Toiture inaccessible : 0</option></select></div></div>
+        
         <p class="hint" data-mode="pu" hidden>Poutre sur deux appuis simples. p<sub>Ed</sub> comprend le poids propre. La distance de F<sub>Ed</sub> se mesure depuis l'appui le plus proche, noté A ; laissez F<sub>Ed</sub> = 0 s'il n'y a pas de charge concentrée.</p>
         <div class="field" data-mode="moments" hidden><label for="med">Moment ELU M<sub>Ed</sub></label><div class="in"><input id="med" type="number" inputmode="decimal" min="0" step="1" value="150"><span class="u">kN·m</span></div></div>
         <div class="field" data-mode="moments" hidden><label for="ved">Effort tranchant au nu V<sub>Ed</sub></label><div class="in"><input id="ved" type="number" inputmode="decimal" min="0" step="1" value="100"><span class="u">kN</span></div></div>
         <div class="field" data-mode="moments" hidden><label for="vedd">V<sub>Ed</sub> à la distance d du nu <small>(facultatif)</small></label><div class="in"><input id="vedd" type="number" inputmode="decimal" min="0" step="1" value=""><span class="u">kN</span></div></div>
-        <div class="field" data-mode="pu moments" hidden><label for="mser">Moment ELS M<sub>ser</sub> <small>(classes XD)</small></label><div class="in"><input id="mser" type="number" inputmode="decimal" min="0" step="1" value=""><span class="u">kN·m</span></div></div>
+        <div class="field" data-mode="pu moments" hidden><label for="mser">Moment ELS caractéristique M<sub>car</sub> <small>(facultatif, sauf XD)</small></label><div class="in"><input id="mser" type="number" inputmode="decimal" min="0" step="1" value=""><span class="u">kN·m</span></div></div>
+        <div class="field" data-mode="pu moments" hidden><label for="mqp">Moment quasi-permanent M<sub>qp</sub> <small>(facultatif)</small></label><div class="in"><input id="mqp" type="number" inputmode="decimal" min="0" step="1" value=""><span class="u">kN·m</span></div></div>
+        <div class="field" data-mode="moments" hidden><label for="lfl">Portée L pour la flèche <small>(facultatif)</small></label><div class="in"><input id="lfl" type="number" inputmode="decimal" min="0" step="0.1" value=""><span class="u">m</span></div></div>
+        <div class="field" data-mode="moments" hidden><label for="kfl">Système structural</label><div class="in"><select id="kfl"><option value="1">Appuis simples : K = 1,0</option><option value="1.3">Travée de rive continue : K = 1,3</option><option value="1.5">Travée intermédiaire : K = 1,5</option><option value="0.4">Console : K = 0,4</option></select></div></div>
+        <div class="field"><label for="clo">Porte des cloisons fragiles</label><div class="in"><input id="clo" type="checkbox"></div></div>
       </fieldset>
 
       <fieldset>
@@ -331,30 +346,31 @@ html.app #print, html.app footer{display:none}
         <div class="field"><label for="phi">Barres tendues</label><div class="in"><select id="phi">
           <option value="8">HA 8</option><option value="10">HA 10</option><option value="12">HA 12</option><option value="14">HA 14</option><option value="16" selected>HA 16</option>
         </select></div></div>
-        <div class="field"><label for="dispo">Disposition</label><div class="in"><select id="dispo">
+        <div class="field" data-elem="dalle"><label for="esp">Espacement des barres</label><div class="in"><select id="esp"><option value="auto">Automatique</option><option value="25">25 cm</option><option value="20">20 cm</option><option value="15">15 cm</option><option value="12">12 cm</option><option value="10">10 cm</option><option value="8">8 cm</option><option value="7">7 cm</option></select></div></div>
+        <div class="field" data-elem="rect te"><label for="dispo">Disposition</label><div class="in"><select id="dispo">
           <option value="auto" selected>Automatique</option><option value="lit">Un seul lit</option><option value="paq">Paquets de 2 barres</option>
         </select></div></div>
-        <div class="field"><label for="phi2">2<sup>e</sup> barre du paquet</label><div class="in"><select id="phi2">
+        <div class="field" data-elem="rect te"><label for="phi2">2<sup>e</sup> barre du paquet</label><div class="in"><select id="phi2">
           <option value="auto" selected>Automatique</option><option value="same">Même diamètre</option><option value="10">HA 10</option><option value="12">HA 12</option><option value="14">HA 14</option>
         </select></div></div>
-        <div class="field"><label for="nf">Nombre de files</label><div class="in"><select id="nf">
+        <div class="field" data-elem="rect te"><label for="nf">Nombre de files</label><div class="in"><select id="nf">
           <option value="auto" selected>Automatique</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option><option>13</option><option>14</option><option>15</option><option>16</option><option>17</option><option>18</option><option>19</option><option>20</option>
         </select></div></div>
-        <div class="field"><label for="montage">Barres du haut <small>(montage ou comprimées)</small></label><div class="in"><select id="montage">
+        <div class="field" data-elem="rect te"><label for="montage">Barres du haut <small>(montage ou comprimées)</small></label><div class="in"><select id="montage">
           <option value="8">HA 8</option><option value="10" selected>HA 10</option><option value="12">HA 12</option><option value="14">HA 14</option><option value="16">HA 16</option>
         </select></div></div>
-        <div class="field"><label for="stirrup">Cadres, étriers, épingles</label><div class="in"><select id="stirrup">
+        <div class="field" data-elem="rect te"><label for="stirrup">Cadres, étriers, épingles</label><div class="in"><select id="stirrup">
           <option value="RL6" selected>RL ϕ6 (rond lisse)</option><option value="RL8">RL ϕ8 (rond lisse)</option><option value="HA8">HA 8</option><option value="HA10">HA 10</option>
         </select></div></div>
-        <div class="field"><label for="inner">Files intérieures</label><div class="in"><select id="inner">
+        <div class="field" data-elem="rect te"><label for="inner">Files intérieures</label><div class="in"><select id="inner">
           <option value="auto" selected>Étriers et épingle</option><option value="epingle">Épingles seules</option><option value="none">Cadre seul</option>
         </select></div></div>
-        <div class="field"><label for="epc">Compter les épingles dans A<sub>sw</sub></label><div class="in"><input id="epc" type="checkbox" checked></div></div>
-        <div class="field"><label for="rep">Répartition des cours</label><div class="in"><select id="rep">
+        <div class="field" data-elem="rect te"><label for="epc">Compter les épingles dans A<sub>sw</sub></label><div class="in"><input id="epc" type="checkbox" checked></div></div>
+        <div class="field" data-elem="rect te"><label for="rep">Répartition des cours</label><div class="in"><select id="rep">
           <option value="zones" selected>Par zones</option><option value="caquot">Méthode de Caquot</option>
         </select></div></div>
-        <div class="field"><label for="peau">Armatures de peau si h &lt; 1 m</label><div class="in"><input id="peau" type="checkbox"></div></div>
-        <p class="hint">Règles du cours : HA 16 au plus, paquets de deux barres quand un lit ne suffit pas, et le même nombre de files en haut et en bas. Chaque file est tenue : les files d'angle par le cadre, les autres par un étrier (deux files) ou une épingle (une file).</p>
+        <div class="field" data-elem="rect te"><label for="peau">Armatures de peau si h &lt; 1 m</label><div class="in"><input id="peau" type="checkbox"></div></div>
+        <p class="hint" data-elem="rect te">Règles du cours : HA 16 au plus, paquets de deux barres quand un lit ne suffit pas, et le même nombre de files en haut et en bas. Chaque file est tenue : les files d'angle par le cadre, les autres par un étrier (deux files) ou une épingle (une file).</p>
       </fieldset>
       <div class="calc-bar"><ul class="warnings" id="form-errors" aria-live="polite"></ul><button type="button" class="btn-calc" id="calc">Calculer</button></div>
     </form>
@@ -412,7 +428,12 @@ html.app #print, html.app footer{display:none}
           <li>Combinaison ELU fondamentale : 1,35 G + 1,5 Q. ELS caractéristique : G + Q.</li>
           <li>Diagramme rectangulaire simplifié du béton (λ = 0,8 ; η = 1 ; α<sub>cc</sub> = 1).</li>
           <li>Limite des armatures simples : μ<sub>lim</sub> = 0,372 (S 500 B) ou 0,392 (S 400 B). Au-delà, des aciers comprimés sont nécessaires.</li>
-          <li>Classes XD : la contrainte du béton est limitée à 0,6 f<sub>ck</sub> sous M<sub>ser</sub>, avec α<sub>e</sub> = 15. On retient la plus grande des sections ELU et ELS.</li>
+          <li>Classes XD : la contrainte du béton est limitée à 0,6 f<sub>ck</sub> sous M<sub>ser</sub>, On retient la plus grande des sections ELU et ELS.</li>
+          <li>Section en T : calcul rectangulaire de largeur b<sub>eff</sub> si M<sub>Ed</sub> ≤ M<sub>Tu</sub>, sinon débords de table et âme séparés. La section minimale et l'effort tranchant se calculent avec b<sub>w</sub>.</li>
+          <li>ELS : section fissurée, α<sub>e</sub> = 15, aciers comprimés négligés. Ouverture des fissures sous M<sub>qp</sub>, avec α<sub>e</sub> = E<sub>s</sub> / E<sub>cm</sub> et k<sub>t</sub> = 0,4. Un paquet compte pour une barre de diamètre ϕ<sub>n</sub>.</li>
+          <li>Ouverture limite : 0,4 mm en XC1, 0,3 mm en XC2 à XC4, 0,2 mm en XD (annexe nationale française).</li>
+          <li>Flèche : élancement limite, avec ρ calculé sur la section nécessaire à l'ELU et, pour une section en T, sur b<sub>w</sub> (côté sécurité).</li>
+          <li>Dalle : barres espacées de min(2 h ; 25 cm) au plus, répartition d'au moins 20 %. Sans cadres, il faut V<sub>Ed</sub> ≤ V<sub>Rd,c</sub>.</li>
           <li>Hauteur utile d calculée au centre de gravité réel des barres.</li>
           <li>Espacement libre entre barres ou entre paquets ≥ max(ϕ ou ϕ<sub>n</sub> ; 20 mm ; d<sub>g</sub> + 5 mm), granulat d<sub>g</sub> = 20 mm.</li>
           <li>Effort tranchant : bielles vérifiées avec V<sub>Ed</sub> au nu de l'appui, cadres calculés avec V<sub>Ed</sub> à la distance d du nu, cot θ ≤ 2,5. Ronds lisses : f<sub>ywk</sub> = 235 MPa.</li>
@@ -420,7 +441,7 @@ html.app #print, html.app footer{display:none}
           <li>Premier cours à s/2 du nu. Toutes les barres tendues sont prolongées jusqu'aux appuis.</li>
           <li>Enrobage minimal de durabilité pour la classe structurale S4, Δc<sub>dev</sub> = 10 mm.</li>
         </ul>
-        <p><strong>Non vérifié :</strong> ouverture des fissures et flèche (ELS), longueurs d'ancrage, arrêt des barres.</p>
+        <p><strong>Non vérifié :</strong> calcul explicite de la flèche, longueurs d'ancrage, arrêt des barres, couture entre la table et l'âme.</p>
         <p style="color:var(--muted)">Outil pédagogique : il ne remplace pas une note de calcul vérifiée par un ingénieur.</p>
       </div>
     </section>
@@ -448,7 +469,9 @@ html.app #print, html.app footer{display:none}
 
   function read() {
     const n = (id) => parseFloat(String($(id).value).replace(",", "."));
-    return {
+    const I = {
+      elem: $("elem").value, hf: n("hf"), tbl: $("tbl").value, beff: n("beff"), bi1: n("bi1"), bi2: n("bi2"), l0: n("l0"), blarg: n("blarg"),
+      psi2: n("psi2"), mqp: n("mqp"), lfl: n("lfl"), kfl: n("kfl"), clo: $("clo").checked, esp: $("esp").value,
       bw: n("bw"), h: n("h"), c: n("c"), exposure: $("exposure").value,
       g: n("g"), q: n("q"), ppi: $("ppi").checked, p: n("p"), fed: n("fed") || 0, xf: n("xf"), L: n("L"), a: n("a"),
       med: n("med"), mser: n("mser"), ved: n("ved"), vedd: n("vedd"),
@@ -456,13 +479,30 @@ html.app #print, html.app footer{display:none}
       phi: n("phi"), dispo: $("dispo").value, phi2: $("phi2").value, nf: $("nf").value, montage: n("montage"),
       stirrup: $("stirrup").value, inner: $("inner").value, epc: $("epc").checked, rep: $("rep").value, peau: $("peau").checked
     };
+    I.te = I.elem === "te" || I.elem === "nervure"; I.sans = I.elem === "nervure" || I.elem === "dalle";
+    if (I.elem === "dalle") {                             // calcul pour toute la largeur B (ou une bande de 1 m)
+      I.bande = !(I.blarg > 0); const B = I.bande ? 1 : I.blarg;
+      I.bw = 100 * B; I.fed = 0;
+      ["g", "q", "p", "med", "ved", "vedd", "mser", "mqp"].forEach((k) => { I[k] *= B; });
+    }
+    return I;
   }
 
   function validate(I) {
     const errs = [];
     const chk = (id, ok, msg) => { $(id).parentElement.classList.toggle("invalid", !ok); if (!ok) errs.push(msg); };
-    chk("bw", I.bw >= 10 && I.bw <= 100, "La largeur doit être comprise entre 10 et 100 cm.");
-    chk("h", I.h >= 15 && I.h <= 150, "La hauteur doit être comprise entre 15 et 150 cm.");
+    const lmin = I.elem === "nervure" ? 5 : 10;
+    if (I.elem === "dalle") chk("blarg", !(I.blarg < 0.5) && !(I.blarg > 5), "La largeur de la dalle doit être comprise entre 0,5 et 5 m, ou laissée vide.");
+    else chk("bw", I.bw >= lmin && I.bw <= 100, `La largeur doit être comprise entre ${lmin} et 100 cm.`);
+    if (I.te) {
+      chk("hf", I.hf >= 4 && I.hf < I.h, "L'épaisseur de la table doit être comprise entre 4 cm et h.");
+      if (I.tbl === "beff") chk("beff", I.beff >= I.bw && I.beff <= 500, "beff doit être comprise entre bw et 500 cm.");
+      else {
+        chk("bi1", I.bi1 >= 0, "Le débord b1 doit être positif ou nul."); chk("bi2", I.bi2 >= 0, "Le débord b2 doit être positif ou nul.");
+        chk("l0", I.l0 > 0 || (Number.isNaN(I.l0) && mode !== "moments"), "Saisissez la distance ℓ0 entre points de moment nul.");
+      }
+    }
+    chk("h", I.h >= (I.elem === "dalle" ? 8 : 15) && I.h <= 150, "La hauteur doit être comprise entre 15 (dalle : 8) et 150 cm.");
     chk("c", I.c >= 1 && I.c <= 10, "L'enrobage doit être compris entre 1 et 10 cm.");
     chk("gc", I.gc >= 1 && I.gc <= 2, "γc doit être compris entre 1 et 2.");
     chk("gs", I.gs >= 1 && I.gs <= 2, "γs doit être compris entre 1 et 2.");
@@ -486,7 +526,8 @@ html.app #print, html.app footer{display:none}
     }
     if (mode !== "charges") {
       const M = mode === "moments" ? I.med : efforts(I).MEd;
-      chk("mser", xd ? I.mser > 0 && I.mser <= M : !(I.mser <= 0) && !(I.mser > M), xd ? "En classe XD, Mser est nécessaire : positif et inférieur à MEd." : "Mser doit être positif et inférieur à MEd.");
+      chk("mser", xd ? I.mser > 0 && I.mser <= M : !(I.mser <= 0) && !(I.mser > M), xd ? "En classe XD, Mcar est nécessaire : positif et inférieur à MEd." : "Mcar doit être positif et inférieur à MEd.");
+      chk("mqp", !(I.mqp <= 0) && !(I.mqp > (I.mser > 0 ? I.mser : M)), "Mqp doit être positif et inférieur à Mcar.");
     }
     return errs;
   }
@@ -525,16 +566,16 @@ html.app #print, html.app footer{display:none}
   // Efforts d'une poutre sur deux appuis simples : charge répartie p (ELU) et charge concentrée F à xF de l'axe de A
   function efforts(I) {
     const L = I.L, a = I.a / 100;
-    let gpp = 0, gt = 0, p, Mser = NaN, F = 0, xF = 0;
+    let gpp = 0, gt = 0, p, Mser = NaN, Mqp = NaN, F = 0, xF = 0;
     if (mode === "charges") {
       gpp = I.ppi ? 0 : 25 * (I.bw / 100) * (I.h / 100);
-      gt = I.g + gpp; p = 1.35 * gt + 1.5 * I.q; Mser = (gt + I.q) * L * L / 8;
-    } else { p = I.p; F = I.fed; xF = F > 0 ? I.xf : 0; Mser = I.mser; }
+      gt = I.g + gpp; p = 1.35 * gt + 1.5 * I.q; Mser = (gt + I.q) * L * L / 8; Mqp = (gt + I.psi2 * I.q) * L * L / 8;
+    } else { p = I.p; F = I.fed; xF = F > 0 ? I.xf : 0; Mser = I.mser; Mqp = I.mqp; }
     const FA = F * (L - xF) / L, RA = p * L / 2 + FA, RB = p * L / 2 + F - FA;
     const V = (x) => RA - p * x - (F > 0 && x > xF ? F : 0);
     const M = (x) => RA * x - p * x * x / 2 - (F > 0 && x > xF ? F * (x - xF) : 0);
     const x0 = F > 0 ? (V(xF + 1e-9) <= 0 ? xF : (RA - F) / p) : L / 2;
-    return { L, a, gpp, gt, p, F, xF, FA, RA, RB, V, M, x0, MEd: M(x0), Mser };
+    return { L, a, gpp, gt, p, F, xF, FA, RA, RB, V, M, x0, MEd: M(x0), Mser, Mqp };
   }
 
   const SUITE = [7, 8, 9, 10, 11, 13, 16, 20, 25, 35, 40, 60];   // suite de Caquot (cm)
@@ -548,14 +589,24 @@ html.app #print, html.app footer{display:none}
 
     // 1. Sollicitations
     const E = mode === "moments" ? null : efforts(I);
-    const MEd = E ? E.MEd : I.med, Mser = E ? E.Mser : I.mser;
-    sec("1 · Moments");
+    const MEd = E ? E.MEd : I.med, Mser = E ? E.Mser : I.mser, Mqp = E ? E.Mqp : I.mqp;
+    const { te, sans } = I, dalle = I.elem === "dalle";
+    let beff = I.bw, nbeff = null;
+    if (te) {
+      if (I.tbl === "beff") beff = I.beff;
+      else {
+        const l0 = (I.l0 > 0 ? I.l0 : I.L) * 100, part = (b) => Math.min(0.2 * b + 0.1 * l0, 0.2 * l0, b);
+        nbeff = [l0, part(I.bi1), part(I.bi2)]; beff = I.bw + nbeff[1] + nbeff[2];
+      }
+    }
+    sec("1 · Moments" + (dalle ? (I.bande ? " · bande de 1 m" : ` · largeur de ${fr(I.bw / 100)} m`) : ""));
     if (mode === "charges") {
       if (!I.ppi) row("Poids propre g<sub>pp</sub>", "25 · b<sub>w</sub> · h", fr(E.gpp) + " kN/m");
       row("Charge permanente g", I.ppi ? "saisie, poids propre compris" : "saisie + g<sub>pp</sub>", fr(E.gt) + " kN/m");
       row("Charge ELU p<sub>Ed</sub>", "1,35 g + 1,5 q", fr(E.p) + " kN/m");
       row("Moment ELU M<sub>Ed</sub>", "p<sub>Ed</sub> L² / 8", "<b>" + fr(MEd, 1) + "</b> kN·m");
-      row("Moment ELS M<sub>ser</sub>", "(g + q) L² / 8", fr(Mser, 1) + " kN·m");
+      row("Moment caractéristique M<sub>car</sub>", "(g + q) L² / 8", fr(Mser, 1) + " kN·m");
+      row("Moment quasi-permanent M<sub>qp</sub>", `(g + ${fr(I.psi2, 1)} q) L² / 8`, fr(Mqp, 1) + " kN·m");
     } else if (mode === "pu") {
       if (E.F > 0) {
         row("Réaction R<sub>A</sub>", "F<sub>Ed</sub> (L − x<sub>F</sub>) / L + p<sub>Ed</sub> L / 2", fr(E.RA, 1) + " kN");
@@ -564,7 +615,8 @@ html.app #print, html.app footer{display:none}
         row("Moment ELU M<sub>Ed</sub>", E.x0 > E.xF + 1e-6 ? "R<sub>A</sub> x − F<sub>Ed</sub> (x − x<sub>F</sub>) − p<sub>Ed</sub> x² / 2" : "R<sub>A</sub> x − p<sub>Ed</sub> x² / 2", "<b>" + fr(MEd, 1) + "</b> kN·m");
       } else row("Moment ELU M<sub>Ed</sub>", "p<sub>Ed</sub> L² / 8", "<b>" + fr(MEd, 1) + "</b> kN·m");
     } else row("Moment ELU M<sub>Ed</sub>", "saisi", "<b>" + fr(MEd, 1) + "</b> kN·m");
-    if (mode !== "charges" && Mser > 0) row("Moment ELS M<sub>ser</sub>", "saisi", fr(Mser, 1) + " kN·m");
+    if (mode !== "charges" && Mser > 0) row("Moment caractéristique M<sub>car</sub>", "saisi", fr(Mser, 1) + " kN·m");
+    if (mode !== "charges" && Mqp > 0) row("Moment quasi-permanent M<sub>qp</sub>", "saisi", fr(Mqp, 1) + " kN·m");
 
     // 2. Matériaux
     sec("2 · Matériaux");
@@ -576,19 +628,22 @@ html.app #print, html.app footer{display:none}
     row("Résistance de calcul du béton f<sub>cd</sub>", "α<sub>cc</sub> f<sub>ck</sub> / γ<sub>c</sub>", fr(fcd, 1) + " MPa");
     row("Résistance moyenne en traction f<sub>ctm</sub>", "0,30 f<sub>ck</sub><sup>2/3</sup>", fr(fctm, 1) + " MPa");
     row("Limite de calcul de l'acier f<sub>yd</sub>", "f<sub>yk</sub> / γ<sub>s</sub>", fr(fyd, 0) + " MPa");
-    row("Limite des armatures d'âme f<sub>ywd</sub>", (st.fyk ? "235" : "f<sub>yk</sub>") + " / γ<sub>s</sub>", fr(fywd, 0) + " MPa");
+    if (!sans) row("Limite des armatures d'âme f<sub>ywd</sub>", (st.fyk ? "235" : "f<sub>yk</sub>") + " / γ<sub>s</sub>", fr(fywd, 0) + " MPa");
 
     // 3. Flexion. Limite des armatures simples : acier tendu juste plastifié, pivot B
     const eyd = fyd / Es, alim = Math.round(3.5e-3 / (3.5e-3 + eyd) * 1000) / 1000;
     const mulim = Math.round(0.8 * alim * (1 - 0.4 * alim) * 1000) / 1000;
     const area = (phi) => Math.PI * phi * phi / 4;       // cm² si phi en cm
-    const phiL = I.phi / 10, phiT = st.d / 10;           // cm
+    const phiL = I.phi / 10, phiT = sans ? 0 : st.d / 10;   // cm
     const b0 = I.bw - 2 * (I.c + phiT);                  // largeur entre les branches du cadre
-    const plate = I.bw >= 2 * I.h;                       // poutre plate : un seul lit, nombre pair de files
+    const plate = !sans && I.bw >= 2 * I.h;                       // poutre plate : un seul lit, nombre pair de files
 
     // Dimensionnement pour une hauteur utile d et une barre du haut de diamètre phiS (cm)
     function flexion(d, phiS) {
-      const b = I.bw / 100, dm = d / 100, M = MEd / 1000, d2 = (I.c + phiT + phiS / 2) / 100;
+      const dm = d / 100, Mt = MEd / 1000, d2 = (I.c + phiT + phiS / 2) / 100, bw = I.bw / 100, bt = beff / 100, hf = I.hf / 100;
+      const MTu = te ? bt * hf * fcd * (dm - hf / 2) : Infinity, ame = te && Mt > MTu;          // zone comprimée dans l'âme
+      const Mdeb = ame ? (bt - bw) * hf * fcd * (dm - hf / 2) : 0, Asdeb = ame ? (bt - bw) * hf * fcd / fyd * 1e4 : 0;
+      const b = ame ? bw : bt, M = Mt - Mdeb;
       const K = b * dm * dm * fcd, mu = M / K, dbl = mu > mulim;
       const al = dbl ? alim : 1.25 * (1 - Math.sqrt(1 - 2 * mu)), z = dm * (1 - 0.4 * al);
       let MRd1 = M, dM = 0, es2 = NaN, ss2 = NaN, As2 = 0;
@@ -597,18 +652,23 @@ html.app #print, html.app footer{display:none}
         es2 = 3.5e-3 * (alim * dm - d2) / (alim * dm); ss2 = Math.min(fyd, Es * es2);
         As2 = ss2 > 0 ? dM / (ss2 * (dm - d2)) * 1e4 : Infinity;
       }
-      const As1 = MRd1 / (z * fyd) * 1e4 + (As2 ? As2 * ss2 / fyd : 0);
-      const F = { d, mu, al, z: z * 100, dbl, MRd1: MRd1 * 1000, dM: dM * 1000, d2: d2 * 100, es2, ss2, As2, As1 };
+      const As1 = Asdeb + MRd1 / (z * fyd) * 1e4 + (As2 ? As2 * ss2 / fyd : 0);
+      const F = { ame, MTu: MTu * 1000, Mdeb: Mdeb * 1000, Asdeb, Mame: M * 1000, d, mu, al, z: z * 100, dbl, MRd1: MRd1 * 1000, dM: dM * 1000, d2: d2 * 100, es2, ss2, As2, As1 };
       F.Asmin = Math.max(0.26 * fctm / fyk, 0.0013) * I.bw * d;
       F.Asser = 0;
       if (xd) {                                          // ELS : contrainte du béton limitée à 0,6 fck
         const sc = 0.6 * fck; F.sc = sc;
-        F.muser = Mser / 1000 / (b * dm * dm * sc);
-        if (F.muser >= 0.375) F.Asser = Infinity;
+        const T = (x) => Math.max(0, x - hf), eff = (x) => {                                     // effort et moment du béton, axe neutre à x
+          const N = sc * (bt * x / 2 - (bt - bw) * T(x) * T(x) / (2 * x));
+          const Mc = sc * (bt * x / 2 * (dm - x / 3) - (bt - bw) * T(x) * T(x) / (2 * x) * (dm - (x - T(x)) - T(x) / 3));
+          return [N, Mc];
+        };
+        F.muser = Mser / 1000 / (bt * dm * dm * sc);
+        if (Mser / 1000 >= eff(dm)[1]) F.Asser = Infinity;
         else {
-          F.a1 = 1.5 * (1 - Math.sqrt(1 - 8 / 3 * F.muser));
+          let a = 1e-6, e = dm; for (let i = 0; i < 60; i++) { const m = (a + e) / 2; if (eff(m)[1] < Mser / 1000) a = m; else e = m; }
+          const [N, Mc] = eff(e); F.a1 = e / dm; F.zs = Mc / N * 100;
           F.ss = 15 * sc * (1 - F.a1) / F.a1; F.ssr = Math.min(F.ss, 0.8 * fyk);
-          F.zs = dm * (1 - F.a1 / 3) * 100;
           F.Asser = Mser / 1000 / (F.zs / 100 * F.ssr) * 1e4;
         }
       }
@@ -631,85 +691,134 @@ html.app #print, html.app footer{display:none}
     const lits = I.dispo === "lit" || (I.dispo === "auto" && plate), paqs = I.dispo === "paq" || (I.dispo === "auto" && !plate);
     for (let nf = fixed || 2; nf <= (fixed || 60); nf++) {
       if (!fixed && plate && nf % 2) continue;
-      if ((lits || (I.dispo === "auto" && nf <= 3)) && nf <= nfmax("lit", 0)) cand.push(layout("lit", nf, phiL));
+      if ((lits || (I.dispo === "auto" && nf <= 4)) && nf <= nfmax("lit", 0)) cand.push(layout("lit", nf, phiL));
       if (paqs) seconds.forEach((p2) => { if (nf <= nfmax("paq", p2)) cand.push(layout("paq", nf, p2)); });
     }
-    cand.sort((a, b) => a.A - b.A || a.nf - b.nf);
+    cand.sort((a, b) => Math.abs(a.A - b.A) > 1e-6 ? a.A - b.A : a.k === b.k ? a.nf - b.nf : a.k === "lit" ? -1 : 1);   // à section égale, un seul lit
+    // Dalle : barres espacées régulièrement ; nervure : une seule barre
+    const ESP = [25, 20, 15, 12, 10, 8, 7], y1s = I.c + phiL / 2;
+    const simple = (n, A, e) => ({ k: "lit", nf: n, n, p2: phiL, A, e, y1: y1s, y2: y1s, yg: y1s, ys: [y1s], eh: ehOf("lit", 0), libre: e - phiL, d: I.h - y1s });
+    const smaxD = Math.min(2 * I.h, 25);
+    if (sans) {
+      cand.length = 0;
+      if (!dalle) cand.push(simple(1, area(phiL), Infinity));
+      else if (I.bande) (I.esp === "auto" ? ESP.filter((e) => e <= smaxD) : [+I.esp]).forEach((e) => cand.push(simple(100 / e, area(phiL) * 100 / e, e)));
+      else {
+        const util = I.bw - 2 * I.c - phiL, nb = (e) => Math.ceil(util / e - 1e-9) + 1, nm = Math.floor(util / (phiL + ehOf("lit", 0)) + 1e-9) + 1;
+        if (I.esp !== "auto") cand.push(simple(nb(+I.esp), nb(+I.esp) * area(phiL), util / (nb(+I.esp) - 1)));
+        else for (let n = nb(smaxD); n <= nm; n++) cand.push(simple(n, n * area(phiL), util / (n - 1)));
+      }
+    }
+    // Élancement limite (EC2, 7.4.2), sections en cm²
+    const Lfl = E ? E.L : I.lfl, Kfl = E ? 1 : I.kfl;
+    function elance(F, Asprov) {
+      const r0 = Math.sqrt(fck) * 1e-3, rho = F.As1 / (I.bw * F.d), rp = F.As2 ? F.As2 / (I.bw * F.d) : 0, q = Math.sqrt(fck);
+      const base = Kfl * (rho <= r0 ? 11 + 1.5 * q * r0 / rho + 3.2 * q * Math.pow(r0 / rho - 1, 1.5) : 11 + 1.5 * q * r0 / (rho - rp) + q / 12 * Math.sqrt(rp / r0));
+      const kT = te && beff / I.bw > 3 ? 0.8 : 1, kL = I.clo && Lfl > 7 ? 7 / Lfl : 1, kS = 500 / (fyk * F.As1 / Asprov);
+      return { rho, base, kT, kL, kS, lim: base * kT * kL * kS, ld: Lfl * 100 / F.d };
+    }
     const TOPS = [0.8, 1.0, 1.2, 1.4, 1.6].filter((p) => p >= I.montage / 10 - 1e-9);
-    const tete = (lay) => {                              // barres du haut : une par file, diamètre augmenté si As2 l'exige
-      let F, p; for (p of TOPS) { F = flexion(lay.d, p); if (lay.nf * area(p) >= F.As2 - 1e-9) return { F, p }; }
+    const tete = (lay) => {
+      if (sans) { const F = flexion(lay.d, 0.8); return { F, p: 0.8, court: F.As2 > 0 }; }
+      let F, p;                            // barres du haut : une par file, diamètre augmenté si As2 l'exige
+      for (p of TOPS) { F = flexion(lay.d, p); if (lay.nf * area(p) >= F.As2 - 1e-9) return { F, p }; }
       return { F, p, court: true };
     };
     const ecart = (lay) => (I.bw - 2 * (I.c + phiT) - phiL) / (lay.nf - 1);               // entre deux files
     let lay = null, T = null, tient = false;
-    for (const c of cand) {
+    let nELU = null;
+    if (dalle && Lfl > 0 && I.esp === "auto") for (const c of cand) {   // dalle : on resserre les barres si la flèche l'exige
+      const t = tete(c); if (t.court || c.A < t.F.As - 1e-9) continue;
+      nELU = nELU || c; const e = elance(t.F, c.A);
+      if (e.ld <= e.lim && c.A <= 2 * nELU.A) { lay = c; T = t; tient = true; break; }
+    }
+    if (!lay) for (const c of cand) {
       const t = tete(c);
-      if (!fixed && I.inner !== "none" && ecart(c) > Math.min(0.75 * c.d, 60)) { continue; }   // brins d'un cours à 0,75 d au plus
+      if (!sans && !fixed && I.inner !== "none" && ecart(c) > Math.min(0.75 * c.d, 60)) { continue; }   // brins d'un cours à 0,75 d au plus
       const marge = c.k === "paq" && c.p2 < phiL && I.phi2 === "auto" ? 1.01 : 1;                // paquet mixte proposé seulement s'il reste 1 % de marge
       if (c.A >= marge * t.F.As - 1e-9 && !t.court) { lay = c; T = t; tient = true; break; }
     }
     if (!lay) { lay = cand[cand.length - 1] || layout(lits ? "lit" : "paq", fixed || 2, seconds[seconds.length - 1]); T = tete(lay); }
     const F = T.F, d = lay.d, As = F.As, Asreal = lay.A, n = lay.n, nf = lay.nf, phiTop = T.p, As2real = nf * area(phiTop);
-    const Asmax = 0.04 * I.bw * I.h;
-    const barres = lay.k === "lit" ? `${n} HA ${I.phi}` : lay.p2 === phiL ? `${nf} × 2 HA ${I.phi}` : `${nf} × (HA ${I.phi} + HA ${lay.p2 * 10})`;
-    const barresTxt = lay.k === "lit" ? barres : lay.p2 === phiL ? `${nf} paquets de 2 HA ${I.phi}` : `${nf} paquets HA ${I.phi} + HA ${lay.p2 * 10}`;
+    const Asmax = 0.04 * (I.bw * I.h + (te ? (beff - I.bw) * I.hf : 0));
+    const barres = dalle && I.bande ? `HA ${I.phi}, s = ${lay.e} cm` : lay.k === "lit" ? `${n} HA ${I.phi}` : lay.p2 === phiL ? `${nf} × 2 HA ${I.phi}` : `${nf} × (HA ${I.phi} + HA ${lay.p2 * 10})`;
+    const barresTxt = dalle ? (I.bande ? `HA ${I.phi} tous les ${lay.e} cm` : `${n} HA ${I.phi}`) : lay.k === "lit" ? barres : lay.p2 === phiL ? `${nf} paquets de 2 HA ${I.phi}` : `${nf} paquets HA ${I.phi} + HA ${lay.p2 * 10}`;
 
     sec("3 · Flexion simple (ELU)");
     row("Hauteur utile d", "h − y<sub>G</sub> (barres retenues)", "<b>" + fr(d, 1) + "</b> cm");
-    row("Moment réduit μ", "M<sub>Ed</sub> / (b<sub>w</sub> d² f<sub>cd</sub>)", fr(F.mu, 3));
+    const bN = te && !F.ame ? "b<sub>eff</sub>" : dalle ? "b" : "b<sub>w</sub>", mN = F.ame ? "M<sub>âme</sub>" : "M<sub>Ed</sub>";
+    if (te) {
+      if (nbeff) row("Largeur participante b<sub>eff</sub>", `b<sub>w</sub> + Σ min(0,2 b<sub>i</sub> + 0,1 ℓ<sub>0</sub> ; 0,2 ℓ<sub>0</sub> ; b<sub>i</sub>) = ${fr(I.bw, 0)} + ${fr(nbeff[1], 1)} + ${fr(nbeff[2], 1)}`, fr(beff, 1) + " cm");
+      row("Moment repris par la table M<sub>Tu</sub>", "b<sub>eff</sub> h<sub>f</sub> f<sub>cd</sub> (d − h<sub>f</sub> / 2)", fr(F.MTu, 1) + " kN·m");
+      row("Zone comprimée", F.ame ? "M<sub>Ed</sub> &gt; M<sub>Tu</sub>" : "M<sub>Ed</sub> ≤ M<sub>Tu</sub> : section rectangulaire de largeur b<sub>eff</sub>", F.ame ? "dans l'âme" : "dans la table");
+      if (F.ame) {
+        row("Moment des débords M<sub>table</sub>", "(b<sub>eff</sub> − b<sub>w</sub>) h<sub>f</sub> f<sub>cd</sub> (d − h<sub>f</sub> / 2)", fr(F.Mdeb, 1) + " kN·m");
+        row("Moment de l'âme M<sub>âme</sub>", "M<sub>Ed</sub> − M<sub>table</sub>", fr(F.Mame, 1) + " kN·m");
+        row("Aciers équilibrant les débords", "(b<sub>eff</sub> − b<sub>w</sub>) h<sub>f</sub> f<sub>cd</sub> / f<sub>yd</sub>", fr(F.Asdeb) + " cm²");
+      }
+    }
+    row("Moment réduit μ" + (F.ame ? "<sub>âme</sub>" : ""), `${mN} / (${bN} d² f<sub>cd</sub>)`, fr(F.mu, 3));
     row("Moment réduit limite μ<sub>lim</sub>", `S ${fyk} B, α<sub>lim</sub> = ${fr(alim, 3)}`, fr(mulim, 3));
     if (F.dbl) {
-      row("Moment repris sans aciers comprimés M<sub>Rd,1</sub>", "μ<sub>lim</sub> b<sub>w</sub> d² f<sub>cd</sub>", fr(F.MRd1, 1) + " kN·m");
-      row("Moment complémentaire ΔM", "M<sub>Ed</sub> − M<sub>Rd,1</sub>", fr(F.dM, 1) + " kN·m");
+      row("Moment repris sans aciers comprimés M<sub>Rd,1</sub>", `μ<sub>lim</sub> ${bN} d² f<sub>cd</sub>`, fr(F.MRd1, 1) + " kN·m");
+      row("Moment complémentaire ΔM", `${mN} − M<sub>Rd,1</sub>`, fr(F.dM, 1) + " kN·m");
       row("Position des aciers comprimés d<sub>2</sub>", "c + ϕ<sub>t</sub> + ϕ′/2", fr(F.d2, 1) + " cm");
       row("Déformation ε<sub>s2</sub>", "3,5 ‰ (x<sub>lim</sub> − d<sub>2</sub>) / x<sub>lim</sub>", fr(F.es2 * 1000) + " ‰");
       row("Contrainte σ<sub>s2</sub>", F.es2 >= eyd ? "ε<sub>s2</sub> ≥ ε<sub>yd</sub> : f<sub>yd</sub>" : "ε<sub>s2</sub> &lt; ε<sub>yd</sub> : E<sub>s</sub> ε<sub>s2</sub>", fr(F.ss2, 0) + " MPa");
       row("Aciers comprimés A<sub>s2</sub>", "ΔM / (σ<sub>s2</sub> (d − d<sub>2</sub>))", Number.isFinite(F.As2) ? "<b>" + fr(F.As2) + "</b> cm²" : "impossible");
       row("Bras de levier z<sub>lim</sub>", "d (1 − 0,4 α<sub>lim</sub>)", fr(F.z, 1) + " cm");
-      row("Aciers tendus A<sub>s1</sub>", "M<sub>Rd,1</sub> / (z<sub>lim</sub> f<sub>yd</sub>) + A<sub>s2</sub> σ<sub>s2</sub> / f<sub>yd</sub>", fr(F.As1) + " cm²");
+      row("Aciers tendus A<sub>s1</sub>", (F.ame ? "débords + " : "") + "M<sub>Rd,1</sub> / (z<sub>lim</sub> f<sub>yd</sub>) + A<sub>s2</sub> σ<sub>s2</sub> / f<sub>yd</sub>", fr(F.As1) + " cm²");
     } else {
       row("Aciers comprimés", "μ ≤ μ<sub>lim</sub>", "non nécessaires");
       row("Hauteur comprimée relative α", "1,25 (1 − √(1 − 2μ))", fr(F.al, 3));
       row("Bras de levier z", "d (1 − 0,4 α)", fr(F.z, 1) + " cm");
-      row("Aciers tendus A<sub>s1</sub>", "M<sub>Ed</sub> / (z f<sub>yd</sub>)", fr(F.As1) + " cm²");
+      row("Aciers tendus A<sub>s1</sub>", (F.ame ? "débords + " : "") + `${mN} / (z f<sub>yd</sub>)`, fr(F.As1) + " cm²");
     }
     if (xd) {
       sec("ELS · compression du béton limitée (" + I.exposure + ")");
       row("Contrainte limite du béton", "0,6 f<sub>ck</sub>", fr(F.sc, 1) + " MPa");
-      row("Moment réduit μ<sub>ser</sub>", "M<sub>ser</sub> / (b<sub>w</sub> d² · 0,6 f<sub>ck</sub>)", fr(F.muser, 3));
+      row("Moment réduit μ<sub>ser</sub>", `M<sub>car</sub> / (${te ? "b<sub>eff</sub>" : bN} d² · 0,6 f<sub>ck</sub>)`, fr(F.muser, 3));
       if (Number.isFinite(F.Asser)) {
-        row("α<sub>1</sub>", "1,5 (1 − √(1 − 8 μ<sub>ser</sub> / 3))", fr(F.a1, 3));
+        row("α<sub>1</sub>", F.a1 * d > I.hf && te ? "x / d, axe neutre dans l'âme" : "1,5 (1 − √(1 − 8 μ<sub>ser</sub> / 3))", fr(F.a1, 3));
         row("Contrainte de l'acier σ<sub>s1</sub>", "15 · 0,6 f<sub>ck</sub> (1 − α<sub>1</sub>) / α<sub>1</sub> ≤ 0,8 f<sub>yk</sub>", fr(F.ssr, 0) + " MPa");
-        row("Bras de levier z", "d (1 − α<sub>1</sub> / 3)", fr(F.zs, 1) + " cm");
-        row("Aciers tendus A<sub>s1,ser</sub>", "M<sub>ser</sub> / (z σ<sub>s1</sub>)", fr(F.Asser) + " cm²");
-        const nA = 15 * Asreal, x = (-nA + Math.sqrt(nA * nA + 2 * I.bw * nA * d)) / I.bw;
-        const Icr = I.bw * x * x * x / 3 + nA * (d - x) * (d - x), K = Mser * 1000 / Icr;         // N/mm² par cm
-        row("Contraintes avec les barres retenues", `section fissurée, x = ${fr(x, 1)} cm`, `σ<sub>c</sub> = ${fr(K * x, 1)} MPa ; σ<sub>s1</sub> = ${fr(15 * K * (d - x), 0)} MPa`);
+        row("Bras de levier z", F.a1 * d > I.hf && te ? "section en T" : "d (1 − α<sub>1</sub> / 3)", fr(F.zs, 1) + " cm");
+        row("Aciers tendus A<sub>s1,ser</sub>", "M<sub>car</sub> / (z σ<sub>s1</sub>)", fr(F.Asser) + " cm²");
       } else row("Aciers tendus A<sub>s1,ser</sub>", "μ<sub>ser</sub> trop grand", "impossible");
-      W.push(["info", `Classe ${I.exposure} : l'ouverture des fissures reste à vérifier sous combinaison quasi-permanente.`]);
     }
 
     sec("4 · Section à mettre en place");
     row("A<sub>s,min</sub>", "max(0,26 f<sub>ctm</sub>/f<sub>yk</sub> ; 0,0013) · b<sub>w</sub> d", fr(F.Asmin) + " cm²");
-    row("A<sub>s,max</sub>", "0,04 b<sub>w</sub> h", fr(Asmax) + " cm²");
+    row("A<sub>s,max</sub>", "0,04 A<sub>c</sub>", fr(Asmax) + " cm²");
     row("Section nécessaire A<sub>s</sub>", xd ? "max(A<sub>s1</sub> ; A<sub>s1,ser</sub> ; A<sub>s,min</sub>)" : "max(A<sub>s1</sub> ; A<sub>s,min</sub>)", (Number.isFinite(As) ? "<b>" + fr(As) + "</b> cm²" : "impossible"));
-    row("Barres retenues", lay.k === "lit" ? "un seul lit" : `${nf} files de paquets`, `<b>${barresTxt}</b> = ${fr(Asreal)} cm²`);
+    row("Barres retenues", sans ? (dalle ? (I.bande ? "par bande de 1 m" : "sur toute la largeur") : "une seule barre") : lay.k === "lit" ? "un seul lit" : `${nf} files de paquets`, `<b>${barresTxt}</b> = ${fr(Asreal)} cm²`);
     if (lay.k === "paq") row("Diamètre équivalent ϕ<sub>n</sub>", "√(ϕ<sub>1</sub>² + ϕ<sub>2</sub>²)", fr(phin(lay.p2) * 10, 1) + " mm");
-    row("Espacement libre entre files", `minimum max(${lay.k === "lit" ? "ϕ" : "ϕ<sub>n</sub>"} ; 20 mm ; d<sub>g</sub> + 5 mm) = ${fr(lay.eh * 10, 0)} mm`, fr(lay.libre * 10, 0) + " mm");
-    row(F.As2 ? "Aciers comprimés retenus" : "Aciers de montage", "une barre par file", `${F.As2 ? "<b>" : ""}${nf} HA ${phiTop * 10}${F.As2 ? "</b> = " + fr(As2real) + " cm²" : ""}`);
+    let rep = null;
+    if (dalle) {
+      row("Espacement des barres", `au plus min(2 h ; 25 cm) = ${fr(smaxD, 0)} cm`, fr(lay.e, 1) + " cm");
+      const B = I.bw / 100, need20 = 0.2 * F.As1 / B, er = [25, 20, 15, 12, 10].filter((e) => e <= Math.min(3 * I.h, 40)), e8 = er.find((e) => area(0.8) * 100 / e >= need20) || 10;
+      rep = e8;
+      row("Armatures de répartition", `au moins 20 % : ${fr(need20)} cm²/m`, `HA 8 tous les ${e8} cm = ${fr(area(0.8) * 100 / e8)} cm²/m`);
+      row("Chapeaux d'appui", "si la dalle est coulée avec ses poutres : max(A<sub>s</sub> pour 0,25 M<sub>Ed</sub> ; A<sub>s,min</sub>), z = 0,9 d", fr(Math.max(0.25 * MEd * 1000 / (0.9 * d * fyd), F.Asmin)) + " cm²");
+      if (lay.e > smaxD + 1e-9) W.push(["bad", `Espacement de ${fr(lay.e, 1)} cm : le maximum est ${fr(smaxD, 0)} cm.`]);
+      if (nELU && lay !== nELU && tient) W.push(["info", `À l'ELU, ${I.bande ? `HA ${I.phi} tous les ${nELU.e} cm` : `${nELU.n} HA ${I.phi}`} suffiraient. Les barres sont resserrées pour limiter la flèche.`]);
+    } else if (!sans) {
+      row("Espacement libre entre files", `minimum max(${lay.k === "lit" ? "ϕ" : "ϕ<sub>n</sub>"} ; 20 mm ; d<sub>g</sub> + 5 mm) = ${fr(lay.eh * 10, 0)} mm`, fr(lay.libre * 10, 0) + " mm");
+      row(F.As2 ? "Aciers comprimés retenus" : "Aciers de montage", "une barre par file", `${F.As2 ? "<b>" : ""}${nf} HA ${phiTop * 10}${F.As2 ? "</b> = " + fr(As2real) + " cm²" : ""}`);
+    }
 
     // Position des barres dans la section (cm ; u depuis la face gauche, v depuis la fibre inférieure)
     const innerU = I.c + phiT + phiL / 2, tU = I.c + phiT + phiTop / 2, vTop = I.h - tU;
-    const fileU = Array.from({ length: nf }, (_, i) => innerU + i * (I.bw - 2 * innerU) / (nf - 1));
+    const fileU = dalle && I.bande ? Array.from({ length: Math.floor(100 / lay.e + 1e-9) }, (_, i) => (100 - (Math.floor(100 / lay.e + 1e-9) - 1) * lay.e) / 2 + i * lay.e)
+      : nf === 1 ? [I.bw / 2] : Array.from({ length: nf }, (_, i) => innerU + i * (I.bw - 2 * innerU) / (nf - 1));
     const bottom = [];
     fileU.forEach((u, i) => {
       bottom.push({ u, v: lay.y1, r: phiL / 2, file: i, layer: 0 });
       if (lay.k === "paq") bottom.push({ u, v: lay.y2, r: lay.p2 / 2, file: i, layer: 1 });
     });
-    const topBars = fileU.map((u, i) => ({ u: i === 0 ? tU : i === nf - 1 ? I.bw - tU : u, v: vTop, r: phiTop / 2, file: i }));
+    const topBars = sans ? [] : fileU.map((u, i) => ({ u: i === 0 ? tU : i === nf - 1 ? I.bw - tU : u, v: vTop, r: phiTop / 2, file: i }));
 
     // Files intérieures : étriers sur deux files, disposés symétriquement, épingle sur la file centrale si leur nombre est impair
-    const inner = [], interior = Array.from({ length: nf - 2 }, (_, k) => k + 1);
+    const inner = [], interior = Array.from({ length: sans ? 0 : nf - 2 }, (_, k) => k + 1);
     if (I.inner !== "none" && interior.length) {
       const B0 = (k) => bottom.find((b) => b.file === k && b.layer === 0), T0 = (k) => topBars[k], groups = [];
       if (I.inner === "epingle") interior.forEach((k) => groups.push([k]));
@@ -729,9 +838,10 @@ html.app #print, html.app footer{display:none}
     const compo = "cadre" + (compoInt ? " + " + compoInt : "");
 
     // Avertissements flexion
-    if (nfmax(lay.k, lay.p2) < nf) W.push(["bad", `${nf} files ne tiennent pas dans ${fr(I.bw, 0)} cm avec l'espacement minimal : augmentez bw ou réduisez le nombre de files.`]);
+    if (sans ? I.bw < 2 * I.c + phiL || lay.libre < lay.eh - 1e-9 : nfmax(lay.k, lay.p2) < nf) W.push(["bad", sans ? "Les barres ne tiennent pas dans la largeur : vérifiez l'enrobage et l'espacement." : `${nf} files ne tiennent pas dans ${fr(I.bw, 0)} cm avec l'espacement minimal : augmentez bw ou réduisez le nombre de files.`]);
     if (F.As2 === Infinity || F.Asser === Infinity) W.push(["bad", "La section de béton est trop faible : augmentez la hauteur h."]);
-    else if (Asreal < As - 1e-9) W.push(["bad", `${barresTxt} (${fr(Asreal)} cm²) ne suffisent pas : il faut ${fr(As)} cm². ${fixed ? "Augmentez le nombre de files ou la section" : I.phi < 16 ? "Prenez des HA 16 ou agrandissez la section" : "Agrandissez la section"}.`]);
+    else if (Asreal < As - 1e-9) W.push(["bad", `${barresTxt} (${fr(Asreal)} cm²) ne suffisent pas : il faut ${fr(As)} cm². ${I.elem === "nervure" ? "Prenez un diamètre plus gros ou une nervure plus haute" : dalle ? "Prenez un diamètre plus gros, resserrez les barres ou épaississez la dalle" : fixed ? "Augmentez le nombre de files ou la section" : I.phi < 16 ? "Prenez des HA 16 ou agrandissez la section" : "Agrandissez la section"}.`]);
+    else if (sans && F.dbl) W.push(["bad", "μ > μlim : il faudrait des aciers comprimés. Augmentez la hauteur h."]);
     else if (T.court) W.push(["bad", `Les barres du haut ne suffisent pas : il faut ${fr(F.As2)} cm² d'aciers comprimés. Agrandissez la section.`]);
     else if (F.dbl) W.push(["warn", `μ > μlim : des aciers comprimés sont nécessaires (${nf} HA ${phiTop * 10}). Augmenter h permet de les éviter.`]);
     if (xd && Number.isFinite(F.Asser) && F.Asser > Math.max(F.As1, F.Asmin)) W.push(["info", "L'ELS dimensionne la section d'acier : la contrainte du béton est limitée à 0,6 fck."]);
@@ -767,7 +877,7 @@ html.app #print, html.app footer{display:none}
       row("V<sub>Ed</sub> à d du nu", I.vedd >= 0 ? "saisi" : "non saisi : on garde V<sub>Ed</sub> au nu", "<b>" + fr(Vd, 1) + "</b> kN");
     }
 
-    sec("6 · Béton et bielles");
+    sec(sans ? "6 · Résistance sans armatures d'âme" : "6 · Béton et bielles");
     const k = Math.min(1 + Math.sqrt(200 / dmm), 2);
     const rho1 = Math.min(Asreal / (I.bw * d), 0.02);
     const vmin = 0.053 / I.gc * Math.pow(k, 1.5) * Math.sqrt(fck);
@@ -779,18 +889,26 @@ html.app #print, html.app footer{display:none}
     row("Coefficient k", "min(1 + √(200/d) ; 2), d en mm", fr(k, 2));
     row("Taux d'armature ρ<sub>l</sub>", "A<sub>s1</sub> / (b<sub>w</sub> d) ≤ 0,02", fr(rho1, 4));
     row("V<sub>Rd,c</sub> (sans armatures)", "max(0,18/γ<sub>c</sub> k (100 ρ<sub>l</sub> f<sub>ck</sub>)<sup>1/3</sup> ; v<sub>min</sub>) b<sub>w</sub> d", fr(VRdc, 1) + " kN");
-    row("Inclinaison des bielles", "cot θ ≤ 2,5 et V<sub>Ed,nu</sub> ≤ V<sub>Rd,max</sub>", "cot θ = " + fr(cot, 2));
-    row("V<sub>Rd,max</sub> (bielles)", "b<sub>w</sub> z ν<sub>1</sub> f<sub>cd</sub> / (cot θ + tan θ), z = 0,9 d", fr(VRdmax(cot), 0) + " kN");
+    if (!sans) row("Inclinaison des bielles", "cot θ ≤ 2,5 et V<sub>Ed,nu</sub> ≤ V<sub>Rd,max</sub>", "cot θ = " + fr(cot, 2));
+    if (!sans) row("V<sub>Rd,max</sub> (bielles)", "b<sub>w</sub> z ν<sub>1</sub> f<sub>cd</sub> / (cot θ + tan θ), z = 0,9 d", fr(VRdmax(cot), 0) + " kN");
+    if (sans) {
+      row("Conclusion", "V<sub>Ed</sub>(d) comparé à V<sub>Rd,c</sub>", Vd <= VRdc ? "pas de cadres" : "insuffisant");
+      if (Vd > VRdc) W.push(["bad", `VEd = ${fr(Vd, 1)} kN dépasse VRd,c = ${fr(VRdc, 1)} kN : sans cadres, il faut augmenter la hauteur h.`]);
+    }
     if (reduit) {
       const lim = 0.5 * bwmm * dmm * nu1 * fcd / 1000;
       row("Contrôle sans réduction", "V<sub>Ed,nu</sub> ≤ 0,5 b<sub>w</sub> d ν f<sub>cd</sub>", fr(lim, 0) + " kN");
       if (Vnu > lim) W.push(["bad", `VEd au nu (${fr(Vnu, 1)} kN) dépasse 0,5 bw d ν fcd = ${fr(lim, 0)} kN : agrandissez la section.`]);
     }
 
+    const demi = E && !(E.F > 0), nu = E ? E.a / 2 * 100 : 0, ln = E ? E.L * 100 - 2 * nu : 0, fin = demi ? ln / 2 : ln;
+    let nBr = 0, VRds = () => 0, s = 0, zones = null, prem = 0, caq = false, pos = [], repTxt = "";
+    if (!sans) {
     // 7. Cours d'armatures d'âme (espacements en cm)
     sec("7 · Armatures d'âme");
-    const nBr = 2 + 2 * ne + (I.epc ? np : 0), Asw = nBr * area(st.d);   // mm²
-    const VRds = (s) => Asw / (s * 10) * zv * fywd * cot / 1000;           // kN
+    nBr = 2 + 2 * ne + (I.epc ? np : 0);
+    const Asw = nBr * area(st.d);   // mm²
+    VRds = (s) => Asw / (s * 10) * zv * fywd * cot / 1000;           // kN
     const besoin = (V) => V > VRdc ? V * 1000 / (zv * fywd * cot) : 0;     // mm²/mm
     let need = besoin(Vd);
     row("Composition d'un cours", np && !I.epc ? "épingle non comptée dans A<sub>sw</sub>" : "brins comptés dans A<sub>sw</sub>", `${compo} ${st.label} : ${nBr} brins`);
@@ -815,10 +933,9 @@ html.app #print, html.app footer{display:none}
     if (need) row("Espacement de calcul s<sub>0</sub>", "A<sub>sw</sub> / (A<sub>sw</sub>/s)", fr(s0, 1) + " cm");
     const plein = (x) => Math.max(1, x >= 10 ? Math.floor(x / 5 + 1e-9) * 5 : Math.floor(x + 1e-9));   // 20, 15, 10, 9, 8…
     const sC = plein(smax);                                                // zone centrale
-    let s = s0 < sC ? Math.max(1, Math.floor(s0 + 1e-9)) : sC;             // près de l'appui
-    const demi = E && !(E.F > 0), nu = E ? E.a / 2 * 100 : 0, ln = E ? E.L * 100 - 2 * nu : 0, fin = demi ? ln / 2 : ln;
+    s = s0 < sC ? Math.max(1, Math.floor(s0 + 1e-9)) : sC;             // près de l'appui
     const Vx = (x) => E.p * (E.L / 2 - (nu + x) / 100);                    // demi-poutre, x en cm depuis le nu
-    let zones, prem = s / 2, caq = false;
+    prem = s / 2;
     if (demi && I.rep === "caquot") {
       const suite = SUITE.filter((v) => v <= smax + 1e-9), depart = suite.filter((v) => v <= Math.min(s0, smax) + 1e-9).pop();
       if (!depart) W.push(["info", "Méthode de Caquot impossible : l'espacement calculé est inférieur à 7 cm. Répartition par zones."]);
@@ -858,9 +975,9 @@ html.app #print, html.app footer{display:none}
         } else zones = [{ n: n1, s }];
       } else if (E) { s = Math.min(s, plein(s)); prem = s / 2; zones = [{ n: Math.floor((ln - prem) / s + 1e-9), s }]; }
     }
-    const pos = [prem]; zones.forEach((z) => { for (let i = 0; i < z.n; i++) pos.push(pos[pos.length - 1] + z.s); });
+    pos = [prem]; zones.forEach((z) => { for (let i = 0; i < z.n; i++) pos.push(pos[pos.length - 1] + z.s); });
     if (!E) while (pos[pos.length - 1] < 100) pos.push(pos[pos.length - 1] + s);
-    const repTxt = !E ? `s = ${s} cm près de l'appui` : `${fr(prem, 1)} + ${zones.map((z) => `${z.n} × ${z.s}`).join(" + ")} cm`;
+    repTxt = !E ? `s = ${s} cm près de l'appui` : `${fr(prem, 1)} + ${zones.map((z) => `${z.n} × ${z.s}`).join(" + ")} cm`;
     row("Cours retenus", !E ? "au voisinage de l'appui" : demi ? "du nu de l'appui au milieu" : "du nu de A au nu de B", `<b>${repTxt}</b>`);
     if (demi) row("Nombre de cours", "sur une demi-travée", String(pos.length));
     if (crush) W.push(["bad", `VEd = ${fr(Vnu, 1)} kN dépasse la résistance des bielles même à 45° : augmentez bw, h ou la classe de béton.`]);
@@ -869,27 +986,98 @@ html.app #print, html.app footer{display:none}
     const brinMax = I.inner === "none" ? I.bw - 2 * I.c - phiT : ecart(lay);
     if (brinMax > Math.min(0.75 * d, 60) + 1e-9) W.push(["warn", `Écartement des brins d'un cours : ${fr(brinMax, 1)} cm, plus que 0,75 d = ${fr(0.75 * d, 1)} cm. Ajoutez des files ou des étriers.`]);
     if (I.inner === "none" && nf > 2) W.push(["warn", "Cadre seul : les files intérieures ne sont pas tenues."]);
+    }
 
     // 8. Ancrage sur l'appui
-    sec("8 · Ancrage sur l'appui");
-    const FE = Vaxe * cot / 2, AsA = FE * 1000 / fyd / 100;
-    row("Décalage a<sub>l</sub>", "z cot θ / 2", fr(zv * cot / 2, 0) + " mm");
+    sec((sans ? 7 : 8) + " · Ancrage sur l'appui");
+    const FE = sans ? Vaxe / 0.9 : Vaxe * cot / 2, AsA = FE * 1000 / fyd / 100;
+    row("Décalage a<sub>l</sub>", sans ? "d, sans armatures d'âme (EC2, 9.2.1.3)" : "z cot θ / 2", fr(sans ? dmm : zv * cot / 2, 0) + " mm");
     row("Effort à ancrer F<sub>E</sub>", "V<sub>Ed</sub> a<sub>l</sub> / z", fr(FE, 1) + " kN");
     row("Section nécessaire sur appui", "F<sub>E</sub> / f<sub>yd</sub> (et 25 % de la section en travée)", fr(Math.max(AsA, 0.25 * Asreal)) + " cm²");
     row("Section prolongée", "toutes les barres tendues", fr(Asreal) + " cm²");
     if (AsA > Asreal + 1e-9) W.push(["bad", `Sur l'appui, il faut ancrer ${fr(AsA)} cm² et les barres tendues n'en donnent que ${fr(Asreal)}.`]);
 
-    // 9. Enrobage
-    sec("9 · Enrobage");
+    // 9. États limites de service, section fissurée, αe = 15
+    const els = Mser > 0 || Mqp > 0 || Lfl > 0;
+    if (els && Number.isFinite(As)) {
+      sec((sans ? 8 : 9) + " · États limites de service");
+      const nA = 15 * Asreal, b = beff, bwE = I.bw, hf = te ? I.hf : 0;
+      let x = (-nA + Math.sqrt(nA * nA + 2 * b * nA * d)) / b;                                  // axe neutre dans la table ou section rectangulaire
+      const dansAme = te && x > hf;
+      if (dansAme) { const B1 = (b - bwE) * hf + nA, C1 = (b - bwE) * hf * hf / 2 + nA * d; x = (-B1 + Math.sqrt(B1 * B1 + 2 * bwE * C1)) / bwE; }
+      const Icr = b * Math.pow(x, 3) / 3 - (dansAme ? (b - bwE) * Math.pow(x - hf, 3) / 3 : 0) + nA * (d - x) * (d - x);
+      const sig = (M) => ({ c: M * 1000 / Icr * x, s: 15 * M * 1000 / Icr * (d - x) });           // MPa ; M en kN·m, longueurs en cm
+      if (Mser > 0 || Mqp > 0) {
+        row("Axe neutre x", te ? (dansAme ? "dans l'âme" : "dans la table") : "b x² / 2 = 15 A<sub>s1</sub> (d − x)", fr(x, 1) + " cm");
+        row("Inertie fissurée I", dansAme ? "b<sub>eff</sub> x³/3 − (b<sub>eff</sub> − b<sub>w</sub>)(x − h<sub>f</sub>)³/3 + 15 A<sub>s1</sub> (d − x)²" : "b x³ / 3 + 15 A<sub>s1</sub> (d − x)²", fr(Icr, 0) + " cm⁴");
+      }
+      if (Mser > 0) {
+        const { c, s: ss } = sig(Mser);
+        row("σ<sub>c</sub> sous M<sub>car</sub>", `M<sub>car</sub> x / I${xd ? ` ≤ 0,6 f<sub>ck</sub> = ${fr(0.6 * fck, 1)}` : " (0,6 f<sub>ck</sub> exigé en XD seulement)"}`, fr(c, 1) + " MPa");
+        row("σ<sub>s1</sub> sous M<sub>car</sub>", `15 M<sub>car</sub> (d − x) / I ≤ 0,8 f<sub>yk</sub> = ${fr(0.8 * fyk, 0)}`, fr(ss, 0) + " MPa");
+        if (xd && c > 0.6 * fck * 1.001) W.push(["bad", `σc = ${fr(c, 1)} MPa dépasse 0,6 fck = ${fr(0.6 * fck, 1)} MPa en classe ${I.exposure}.`]);
+        if (ss > 0.8 * fyk) W.push(["bad", `σs1 = ${fr(ss, 0)} MPa dépasse 0,8 fyk = ${fr(0.8 * fyk, 0)} MPa : augmentez les aciers tendus.`]);
+      }
+      if (Mqp > 0) {
+        const { c, s: ss } = sig(Mqp), wmax = xd ? 0.2 : I.exposure === "XC1" ? 0.4 : 0.3;
+        row("σ<sub>c</sub> sous M<sub>qp</sub>", `≤ 0,45 f<sub>ck</sub> = ${fr(0.45 * fck, 1)}`, fr(c, 1) + " MPa");
+        row("σ<sub>s1</sub> sous M<sub>qp</sub>", "15 M<sub>qp</sub> (d − x) / I", fr(ss, 0) + " MPa");
+        if (c > 0.45 * fck) W.push(["warn", `σc = ${fr(c, 1)} MPa dépasse 0,45 fck sous charges quasi-permanentes : le fluage n'est plus linéaire.`]);
+        // Section minimale de maîtrise de la fissuration
+        const v = te ? (bwE * I.h * I.h / 2 + (b - bwE) * hf * hf / 2) / (bwE * I.h + (b - bwE) * hf) : I.h / 2, ht = I.h - v, Act = bwE * ht;
+        const kk = Math.min(1, Math.max(0.65, 1 - 0.35 * (I.h - 30) / 50)), Asf = 0.4 * kk * fctm * Act / fyk;
+        row("Section minimale de fissuration", `k<sub>c</sub> k f<sub>ctm</sub> A<sub>ct</sub> / f<sub>yk</sub>, k = ${fr(kk)}, A<sub>ct</sub> = ${fr(Act, 0)} cm²`, fr(Asf) + " cm²");
+        if (Asreal < Asf) W.push(["bad", `Section minimale de fissuration non respectée : ${fr(Asf)} cm².`]);
+        if (dalle && I.h <= 20) row("Ouverture des fissures", "dalle de 20 cm au plus", "dispense");
+        else {
+          // Méthode simplifiée : tableaux 7.2N et 7.3N, interpolés
+          const col = wmax === 0.4 ? 0 : wmax === 0.3 ? 1 : 2;
+          const T2 = { 160: [40, 32, 25], 200: [32, 25, 16], 240: [20, 16, 12], 280: [16, 12, 8], 320: [12, 10, 6], 360: [10, 8, 5], 400: [8, 6, 4], 450: [6, 5, 0] };
+          const T3 = { 160: [300, 300, 200], 200: [300, 250, 150], 240: [250, 200, 100], 280: [200, 150, 50], 320: [150, 100, 0], 360: [100, 50, 0] };
+          const lire = (T) => {
+            const K = Object.keys(T).map(Number); if (ss <= 160) return T[160][col]; if (ss > K[K.length - 1]) return 0;
+            const i = K.findIndex((k) => k >= ss), a = T[K[i - 1]][col], z = T[K[i]][col];
+            return z ? a + (z - a) * (ss - K[i - 1]) / (K[i] - K[i - 1]) : ss === K[i - 1] ? a : 0;
+          };
+          const phn = (lay.k === "paq" ? phin(lay.p2) : phiL) * 10, et = lire(T2), phm = et * fctm / 2.9 * 0.4 * ht / (2 * (I.h - d)), em = lire(T3);
+          const entr = dalle ? lay.e * 10 : nf > 1 ? (fileU[1] - fileU[0]) * 10 : Infinity;
+          const ok1 = phn <= phm, ok2 = entr <= em;
+          row("Ouverture limite w<sub>max</sub>", `classe ${I.exposure}`, fr(wmax, 1) + " mm");
+          row("Diamètre maximal ϕ<sub>s</sub>", `ϕ<sub>s</sub>* (f<sub>ctm</sub> / 2,9) k<sub>c</sub> h<sub>cr</sub> / (2 (h − d)), ϕ<sub>s</sub>* = ${fr(et, 1)} mm`, `${fr(phm, 1)} mm ${ok1 ? "≥" : "&lt;"} ${fr(phn, 1)} mm`);
+          if (nf > 1) row("Espacement maximal des barres", "tableau 7.3N", em ? `${fr(em, 0)} mm ${ok2 ? "≥" : "&lt;"} ${fr(entr, 0)} mm` : "hors tableau");
+          // Calcul direct
+          const Ecm = { 20: 30, 25: 31, 30: 33, 35: 34, 40: 35, 45: 36, 50: 37 }[fck] * 1000, ae = Es / Ecm;
+          const hc = Math.min(2.5 * (I.h - d), (I.h - x) / 3, I.h / 2), rp = Asreal / (bwE * hc), cb = (I.c + phiT) * 10;
+          const serre = entr <= 5 * (cb + phn / 2), sr = serre ? 3.4 * cb + 0.17 * phn / rp : 13 * (I.h - x);
+          const de = Math.max((ss - 0.4 * fctm / rp * (1 + ae * rp)) / Es, 0.6 * ss / Es), wk = sr * de;
+          row("Aire effective A<sub>c,eff</sub>", `b<sub>w</sub> · min(2,5 (h − d) ; (h − x) / 3 ; h / 2) = b<sub>w</sub> · ${fr(hc, 1)} cm`, `ρ<sub>p,eff</sub> = ${fr(rp, 4)}`);
+          row("Espacement des fissures s<sub>r,max</sub>", serre ? "3,4 c + 0,17 ϕ / ρ<sub>p,eff</sub>" : "1,3 (h − x)", fr(sr, 0) + " mm");
+          row("Déformation ε<sub>sm</sub> − ε<sub>cm</sub>", "k<sub>t</sub> = 0,4 ; au moins 0,6 σ<sub>s1</sub> / E<sub>s</sub>", fr(de * 1e4, 1) + " · 10⁻⁴");
+          row("Ouverture des fissures w<sub>k</sub>", "s<sub>r,max</sub> (ε<sub>sm</sub> − ε<sub>cm</sub>)", `<b>${fr(wk)}</b> mm`);
+          if (!ok1 && !ok2 && wk > wmax) W.push(["bad", `Fissuration : wk = ${fr(wk)} mm dépasse ${fr(wmax, 1)} mm. Augmentez les aciers tendus ou réduisez leur diamètre.`]);
+          else if (wk > wmax) W.push(["warn", `Fissuration : la méthode des tableaux est vérifiée, mais le calcul direct donne wk = ${fr(wk)} mm, au-dessus de ${fr(wmax, 1)} mm. Les tableaux supposent un enrobage de 25 mm : retenez le calcul direct si l'enrobage est plus grand.`]);
+        }
+      } else if (xd) W.push(["info", "Saisissez Mqp pour vérifier l'ouverture des fissures."]);
+      if (Lfl > 0 && F.As1 > 0) {
+        const e = elance(F, Asreal), cor = [e.kT < 1 ? "0,8 (table)" : "", e.kL < 1 ? `7 / L = ${fr(e.kL)}` : ""].filter(Boolean).map((t) => " · " + t).join("");
+        row("Taux d'armature ρ", `A<sub>s1</sub> nécessaire / (${dalle ? "b" : "b<sub>w</sub>"} d)`, fr(e.rho * 100) + " %");
+        row("Élancement limite", `${fr(e.base, 1)} × 500 / (f<sub>yk</sub> A<sub>s1</sub> / A<sub>s,réel</sub>) = ${fr(e.base, 1)} × ${fr(e.kS)}${cor}`, fr(e.lim, 1));
+        row("Élancement L / d", e.ld <= e.lim ? "calcul de flèche inutile" : "dépasse la limite", "<b>" + fr(e.ld, 1) + "</b>");
+        if (e.ld > e.lim) W.push(["warn", `Flèche : L/d = ${fr(e.ld, 1)} dépasse la limite ${fr(e.lim, 1)}. Augmentez h ou les aciers, ou calculez la flèche.`]);
+      }
+    }
+
+    // Enrobage
+    sec((sans ? 8 : 9) + (els ? 1 : 0) + " · Enrobage");
     const cdur = CMIN_DUR[I.exposure];
-    const cmin = Math.max(st.d, cdur, 10), cnom = cmin + 10;
+    const cmin = Math.max(sans ? I.phi : st.d, cdur, 10), cnom = cmin + 10;
     row("c<sub>min,dur</sub> (" + I.exposure + ", S4)", "tableau 4.4N", cdur + " mm");
-    row("Enrobage nominal c<sub>nom</sub>", "max(ϕ<sub>t</sub> ; c<sub>min,dur</sub> ; 10 mm) + Δc<sub>dev</sub>", cnom + " mm");
+    row("Enrobage nominal c<sub>nom</sub>", (sans ? "max(ϕ" : "max(ϕ<sub>t</sub>") + " ; c<sub>min,dur</sub> ; 10 mm) + Δc<sub>dev</sub>", cnom + " mm");
     row("Enrobage saisi c", "", fr(I.c * 10, 0) + " mm");
     if (I.c * 10 < cnom - 1e-9) W.push(["warn", `Enrobage insuffisant pour la classe ${I.exposure} : prévoir au moins ${fr(cnom / 10, 1)} cm.`]);
 
     return { E, demi, MEd, Vaxe, Vnu, Vd, VRds, n, barres, Asreal, As, As2real, F, lay, d, s, zones, pos, prem, nu, ln, fin, caq, repTxt, st, phiL, phiT, W, N, mode, I, crush, xd,
-      bottom, topBars, phiTop, nTop: nf, inner, compo, compoInt, nBr, peau: I.h >= 100 || I.peau };
+      bottom, topBars, phiTop, nTop: nf, inner, compo, compoInt, nBr, peau: !sans && (I.h >= 100 || I.peau), beff, gauche: nbeff ? nbeff[1] : 0, te, sans, dalle, rep, els, VRdc };
   }
 
   /* ---------- Rendu ---------- */
@@ -919,14 +1107,20 @@ html.app #print, html.app footer{display:none}
   function drawSection(R) {
     const svg = $("section"); svg.innerHTML = "";
     const { I, lay, phiL, phiT } = R;
-    const W = 420, H = 400, padL = 80, padR = 80, padT = 50, padB = 40;
-    const sc = Math.min((W - padL - padR) / I.bw, (H - padT - padB) / I.h);
+    const W = 420, H = 400, padL = R.te ? 92 : 80, padR = padL, padT = 50, padB = 40;
+    const bT = R.te ? R.beff : I.bw, g = R.gauche || (R.te && I.tbl === "calc" ? 0 : (bT - I.bw) / 2);
+    const sc = Math.min((W - padL - padR) / bT, (H - padT - padB) / I.h);
     const bw = I.bw * sc, h = I.h * sc;
-    const x0 = padL + (W - padL - padR - bw) / 2, y0 = padT + (H - padT - padB - h) / 2;
-    el("rect", { x: x0, y: y0, width: bw, height: h, class: "svg-concrete", "stroke-width": 2 }, svg);
-
-    // Cadre : il s'enroule autour des barres d'angle et se ferme en haut à droite par deux crochets à 135° qui contournent la barre
+    const xT = padL + (W - padL - padR - bT * sc) / 2, x0 = xT + g * sc, y0 = padT + (H - padT - padB - h) / 2;
+    if (R.te) el("path", { d: `M${xT},${y0} H${xT + bT * sc} V${y0 + I.hf * sc} H${x0 + bw} V${y0 + h} H${x0} V${y0 + I.hf * sc} H${xT} Z`, class: "svg-concrete", "stroke-width": 2 }, svg);
+    else el("rect", { x: x0, y: y0, width: bw, height: h, class: "svg-concrete", "stroke-width": 2 }, svg);
     const t = Math.max(phiT * sc, 1.5);
+    if (R.dalle) {                                          // barres de répartition posées sur les barres principales
+      const yr = y0 + h - (I.c + phiL + 0.4) * sc;
+      el("line", { x1: x0 + (I.bande ? 0 : I.c * sc), y1: yr, x2: x0 + bw - (I.bande ? 0 : I.c * sc), y2: yr, class: "svg-stirrup", "stroke-width": Math.max(0.8 * sc, 1.5) }, svg);
+    }
+    if (!R.sans) {
+    // Cadre : il s'enroule autour des barres d'angle et se ferme en haut à droite par deux crochets à 135° qui contournent la barre
     const bas = R.bottom.filter((b) => b.layer === 0), BL = bas[0], BR = bas[bas.length - 1], TL = R.topBars[0], TR = R.topBars[R.topBars.length - 1];
     const K = Math.SQRT1_2, rc = (b) => b.r + phiT / 2, leg = Math.min(Math.max(5 * phiT, 5), 0.3 * (TR.u - TL.u), 0.3 * (TL.v - BL.v)), C = [];
     C.push([TR.u + rc(TR) * K - leg * K, TR.v - rc(TR) * K - leg * K]);
@@ -934,6 +1128,7 @@ html.app #print, html.app footer{display:none}
     arc2(C, BR, rc(BR), 1.5 * Math.PI, 2 * Math.PI); arc2(C, TR, rc(TR), 0, 0.75 * Math.PI);
     C.push([TR.u - rc(TR) * K - leg * K, TR.v + rc(TR) * K - leg * K]);
     el("path", { d: "M" + C.map(([u, v]) => (x0 + u * sc).toFixed(1) + "," + (y0 + h - v * sc).toFixed(1)).join(" L"), class: "svg-stirrup", "stroke-width": t, "stroke-linejoin": "round", "stroke-linecap": "round" }, svg);
+    }
 
     const X = (u) => x0 + u * sc, Y = (v) => y0 + h - v * sc;
     // Épingles et étriers intérieurs (sous les barres pour que les barres restent lisibles)
@@ -956,18 +1151,23 @@ html.app #print, html.app footer{display:none}
     }
 
     // Cotes
-    dimH(svg, x0, x0 + bw, y0 - 18, fr(I.bw, 0) + " cm");
-    dimV(svg, x0 + bw + 22, y0, y0 + h, "h = " + fr(I.h, 0), "right");
+    if (R.te) {
+      dimH(svg, xT, xT + bT * sc, y0 - 18, `beff = ${fr(bT, 0)} cm`); const gch = g > (bT - I.bw) / 2 + 1e-6;       // poutre de rive : la cote hf passe du côté du débord
+      dimV(svg, gch ? xT - 6 : xT + bT * sc + 6, y0, y0 + I.hf * sc, `hf = ${fr(I.hf, 0)}`, gch ? "left" : "right");
+      text(svg, x0 + bw / 2, y0 + h + 42, `bw = ${fr(I.bw, 0)} cm`);
+    } else dimH(svg, x0, x0 + bw, y0 - 18, fr(I.bw, 0) + " cm");
+    dimV(svg, x0 + bw + (R.dalle ? 6 : 22), y0, y0 + h, "h = " + fr(I.h, 0), "right");
     const yd = y0 + h - lay.yg * sc;
-    el("line", { x1: x0 - 22, y1: yd, x2: x0 + bw, y2: yd, class: "svg-accent", "stroke-width": 1, "stroke-dasharray": "4 3" }, svg);
-    dimV(svg, x0 - 22, y0, yd, "d = " + fr(R.d, 1), "left");
-    text(svg, x0 + bw / 2, y0 + h + 26, `${R.barres} · cours ${R.st.label}, s = ${R.s} cm`, "middle", "svg-muted");
+    const xd = x0 - (R.dalle ? 6 : 22);
+    el("line", { x1: xd, y1: yd, x2: x0 + bw, y2: yd, class: "svg-accent", "stroke-width": 1, "stroke-dasharray": "4 3" }, svg);
+    dimV(svg, xd, y0, yd, "d = " + fr(R.d, 1), "left");
+    text(svg, R.te ? W / 2 : x0 + bw / 2, y0 + h + 26, R.dalle ? `${R.barres} · répartition HA 8, s = ${R.rep} cm` : R.sans ? `${R.barres}, sans cadre` : `${R.barres} · cours ${R.st.label}, s = ${R.s} cm`, "middle", "svg-muted");
   }
 
   // Répartition des cours : élévation (demi-travée si la charge est uniforme) et effort tranchant comparé à V_Rd,s
   function drawRepart(R) {
     const svg = $("repart"), box = $("repart-box"); svg.innerHTML = "";
-    box.hidden = !R.E || R.crush; if (box.hidden) return;
+    box.hidden = !R.E || R.crush || R.sans; if (box.hidden) return;
     const { E, I, nu, pos, zones, prem, demi, fin } = R, Lx = demi ? E.L * 50 : E.L * 100;           // cm depuis l'axe de A
     const wv = document.documentElement.classList.contains("lite") ? 370 : 600, x1 = 40, x2 = wv - 14, sc = (x2 - x1) / (Lx + nu), X = (x) => x1 + (x + nu) * sc;           // x depuis l'axe
     const hb = Math.min(Math.max(I.h * sc, 34), 80), y0 = 44, y1 = y0 + hb;
@@ -1081,12 +1281,14 @@ html.app #print, html.app footer{display:none}
     const bad = R.W.filter((w) => w[0] === "bad").length, warn = R.W.filter((w) => w[0] === "warn").length;
     verdict.innerHTML = bad ? `<span class="chip bad">À revoir</span><span>La section ne convient pas : voir ci-dessous.</span>`
       : warn ? `<span class="chip warn">À vérifier</span><span>${warn} point${warn > 1 ? "s" : ""} d'attention.</span>`
-      : `<span class="chip ok">Vérifié</span><span>Flexion${R.xd ? " (ELU et contraintes ELS)" : ""} et effort tranchant vérifiés.</span>`;
-    const zs = R.zones, sTxt = zs.length > 1 ? zs.map((z) => z.s).join(" · ") : String(zs[0].s);
+      : `<span class="chip ok">Vérifié</span><span>${R.els ? "Flexion, effort tranchant et ELS vérifiés." : "Flexion et effort tranchant vérifiés."}</span>`;
+    const zs = R.zones || [{ s: 0 }], sTxt = zs.length > 1 ? zs.map((z) => z.s).join(" · ") : String(zs[0].s);
     answer.innerHTML =
       `<div><span class="k">Aciers tendus</span><span class="v num">${R.barres}</span><span class="s num">${fr(R.Asreal)} cm² ${R.Asreal >= R.As - 1e-9 ? "≥" : "&lt;"} ${fr(R.As)} cm²</span></div>` +
+      (R.sans ? `<div><span class="k">${R.dalle ? "Répartition" : "Zone comprimée"}</span><span class="v num">${R.dalle ? `HA 8, s = ${R.rep} cm` : R.F.ame ? "âme" : "table"}</span><span class="s">${R.dalle ? "au-dessus des barres principales" : `beff = ${fr(R.beff, 0)} cm`}</span></div>` +
+      `<div><span class="k">Cadres</span><span class="v num">${R.Vd <= R.VRdc ? "aucun" : "—"}</span><span class="s">VEd = ${fr(R.Vd, 1)} ${R.Vd <= R.VRdc ? "≤" : "&gt;"} VRd,c = ${fr(R.VRdc, 1)} kN</span></div>` :
       `<div><span class="k">${R.F.As2 ? "Aciers comprimés" : "Aciers de montage"}</span><span class="v num">${R.nTop} HA ${R.phiTop * 10}</span><span class="s">${R.F.As2 ? `${fr(R.As2real)} cm² ${R.As2real >= R.F.As2 ? "≥" : "&lt;"} ${fr(R.F.As2)} cm²` : "une barre par file"}</span></div>` +
-      `<div><span class="k">Espacement des cours</span><span class="v num">${R.crush ? "—" : sTxt + " cm"}</span><span class="s">${R.compo} ${R.st.label} · ${R.nBr} brins comptés</span></div>`;
+      `<div><span class="k">Espacement des cours</span><span class="v num">${R.crush ? "—" : sTxt + " cm"}</span><span class="s">${R.compo} ${R.st.label} · ${R.nBr} brins comptés</span></div>`);
     const infos = R.W.filter((w) => w[0] === "info");
     const list = R.W.filter((w) => w[0] !== "info").concat(infos);
     warnings.innerHTML = list.length
@@ -1102,10 +1304,24 @@ html.app #print, html.app footer{display:none}
   }
 
   const MODES = ["charges", "pu", "moments"];
+  // Champs visibles selon le mode de saisie, l'élément et la façon de donner la table
+  function champs() {
+    const el = $("elem").value, t = $("tbl").value, ok = (v, x) => !v || v.split(" ").includes(x);
+    document.querySelectorAll("[data-mode], [data-elem]").forEach((e) => { e.hidden = !(ok(e.dataset.mode, mode) && ok(e.dataset.elem, el) && ok(e.dataset.tbl, t)); });
+    const u = (id, v) => { $(id).parentElement.querySelector(".u").textContent = v; }, d = el === "dalle";
+    ["g", "q", "p"].forEach((k) => u(k, d ? "kN/m²" : "kN/m")); ["med", "mser", "mqp"].forEach((k) => u(k, d ? "kN·m/m" : "kN·m")); ["ved", "vedd"].forEach((k) => u(k, d ? "kN/m" : "kN"));
+  }
+  // Valeurs de départ quand on change d'élément à la main
+  const DEPART = {
+    rect: { bw: 30, h: 60, c: 3, phi: 16, g: 20, q: 5, L: 6, a: 30, ppi: false }, te: { bw: 25, h: 50, c: 3, hf: 15, tbl: "beff", beff: 120, phi: 16, g: 20, q: 14, L: 6, a: 30, ppi: false },
+    nervure: { bw: 7, h: 21, c: 2.5, hf: 5, tbl: "calc", bi1: 13, bi2: 13, l0: "", phi: 14, g: 2, q: 0.5, L: 4.5, a: 20, ppi: true }, dalle: { blarg: "", h: 15, c: 2.5, phi: 10, g: 1.5, q: 2.5, L: 3.5, a: 20, ppi: false }
+  };
+  function setElem() { Object.entries(DEPART[$("elem").value]).forEach(([k, v]) => { if (typeof v === "boolean") $(k).checked = v; else $(k).value = v; }); champs(); }
+
   function setMode(m) {
     mode = m;
     MODES.forEach((k) => $("mode-" + k).setAttribute("aria-pressed", m === k));
-    document.querySelectorAll("[data-mode]").forEach((e) => { e.hidden = !e.dataset.mode.split(" ").includes(m); });
+    champs();
     touch();
   }
 
@@ -1147,6 +1363,7 @@ html.app #print, html.app footer{display:none}
 
   $("form").addEventListener("input", touch);
   $("form").addEventListener("change", touch);
+  $("elem").addEventListener("change", setElem); $("tbl").addEventListener("change", champs);
   MODES.forEach((k) => $("mode-" + k).addEventListener("click", () => setMode(k)));
   // Impression : disponible seulement quand la page est ouverte directement (pas dans un cadre)
   try { if (window.self === window.top) { $("print").hidden = false; $("print").addEventListener("click", () => window.print()); } } catch (e) {}
@@ -1158,10 +1375,12 @@ html.app #print, html.app footer{display:none}
     const box = (id, k = id) => { const v = q.get(k); if (v === "1" || v === "0") { $(id).checked = v === "1"; used = true; } };
     pick("concrete", "beton"); pick("steel", "acier"); pick("exposure", "expo"); pick("phi"); pick("phi2"); pick("dispo"); pick("nf", "files");
     pick("montage"); pick("stirrup", "cadre"); pick("inner"); pick("rep"); box("epc", "epingle"); box("ppi", "pp"); box("peau");
-    num("bw", "b"); num("h"); num("c"); num("a"); num("L", "l"); num("mser");
+    num("bw", "b"); num("h"); num("c"); num("a"); num("L", "l"); num("mser"); num("mqp"); num("lfl"); num("blarg", "larg"); num("hf"); num("l0");
+    pick("elem"); pick("psi2"); pick("kfl"); pick("esp"); box("clo", "cloisons");
+    const be = num("beff"); if ([num("bi1"), num("bi2")].some(Boolean) && !be) $("tbl").value = "calc";
     const gq = [num("g"), num("q")].some(Boolean), p = num("p", "ped"), f = num("fed", "fed"); num("xf");
     const m = num("med"); num("ved"); num("vedd");
-    if (!used) return;
+    if (!used) return; champs();
     if (m) setMode("moments"); else if (p || f) { if (!p) $("p").value = 0; setMode("pu"); } else if (gq) setMode("charges");
     const nb = (k) => (/^\d{1,2}$/.test(q.get(k) || "") ? q.get(k) : ""), ex = nb("ex"), ch = nb("ch");
     $("preset").textContent = `Données préremplies${ex ? ` : exercice ${ex}${ch ? ` du chapitre ${ch}` : ""}` : ""}. Calculez d'abord à la main, puis cliquez sur Calculer pour vérifier.`;
@@ -1452,13 +1671,24 @@ if (!renderer) return { show() {}, hide() {} };
     // Poutre : axe suivant x (longueur 1 m), largeur suivant z, hauteur suivant y. Unités du calcul : cm.
     const I = R.I, bw = I.bw / 100, h = I.h / 100, c = I.c / 100, pL = R.phiL / 100, pT = R.phiT / 100, L = 1;
     axis = "x"; span = Math.max(L, h) * 0.9;
-    const box = new THREE.BoxGeometry(L, h, bw), m = new THREE.Mesh(box, M.beton); m.position.set(L / 2, h / 2, 0); m.renderOrder = 2; G.beton.add(m);
-    const e = new THREE.LineSegments(new THREE.EdgesGeometry(box), M.edge); e.position.copy(m.position); G.beton.add(e);
+    const bloc = (hh, b, y, z) => {
+      const box = new THREE.BoxGeometry(L, hh, b), m = new THREE.Mesh(box, M.beton); m.position.set(L / 2, y, z); m.renderOrder = 2; G.beton.add(m);
+      const e = new THREE.LineSegments(new THREE.EdgesGeometry(box), M.edge); e.position.copy(m.position); G.beton.add(e);
+    };
+    if (R.te) { const hf = I.hf / 100, b = R.beff / 100; bloc(h - hf, bw, (h - hf) / 2, 0); bloc(hf, b, h - hf / 2, R.gauche ? -R.gauche / 100 - bw / 2 + b / 2 : 0); span = Math.max(L, b) * 0.9; }
+    else { bloc(h, bw, h / 2, 0); if (R.dalle) span = Math.max(L, bw) * 0.9; }
     const at = (u, v, x) => V(x, v, u);
     // Barres : mêmes positions que la coupe (cm → m, u centré)
     const lay = R.lay, U = (u) => u / 100 - bw / 2;
     R.bottom.forEach((b) => ribbed(at(U(b.u), b.v / 100, 0), at(U(b.u), b.v / 100, L), b.r / 100, M.long, G.long));
     R.topBars.forEach((b) => ribbed(at(U(b.u), b.v / 100, 0), at(U(b.u), b.v / 100, L), b.r / 100, M.top, G.long));
+    if (R.sans) {                                           // dalle ou nervure : pas de cadres
+      if (R.dalle) for (let x = 0.06; x < L; x += R.rep / 100) ribbed(at(-bw / 2 + (I.bande ? 0 : c), c + pL + 0.004, x), at(bw / 2 - (I.bande ? 0 : c), c + pL + 0.004, x), 0.004, M.trans, G.trans);
+      controls.target.set(L / 2, h / 2, 0);
+      label(R.barres, at(bw / 2 + 0.03, lay.ys[0] / 100, L));
+      if (R.dalle) label(`répartition HA 8, s = ${R.rep} cm`, at(-bw / 2, -0.06, L * 0.5), "r");
+      return;
+    }
     const pTop = R.phiTop / 100, nTop = R.nTop, vt = R.topBars[0].v / 100;
     // Armatures de peau
     if (R.peau) [-1, 1].forEach((sg) => ribbed(at(sg * (bw / 2 - c - pT - 0.004), h / 2, 0), at(sg * (bw / 2 - c - pT - 0.004), h / 2, L), 0.004, M.top, G.long));
