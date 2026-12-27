@@ -45,8 +45,8 @@ Constat sur le prototype : chaque frappe relançait le calcul et reconstruisait 
 | Interface allégée | Classe `lite` sur `<html>` : appli Capacitor ou écran de moins de 720 px. Deux écrans (données, puis résultats). |
 | Résultats visibles | Verdict, aciers retenus, schémas 2D, avertissements. Le reste est dans des volets repliés : 3D, note de calcul, hypothèses. |
 | Vue 3D | three.js chargé à l'ouverture du volet. En `lite`, barres en cylindres simples avec nervures en texture (voir plus bas). Scène libérée à la fermeture. |
-| Splash | Écran bleu animé de 3 s puis figé 1,5 s au lancement de l'appli (`#splash`, `web/index.html`). Une fois par lancement, un toucher l'abrège. Le lancement système Android est un fond bleu uni, pour un enchaînement sans flash. |
-| Logo et jingle | Logo ISET centré en haut du splash (SVG en ligne). Jingle `web/sound/jingle.m4a` (3,9 s) joué au lancement dans l'appli, coupé au toucher. |
+| Splash | Poutre armée construite en 3D (canvas) en 3 s, repliée en section, puis posée 1,5 s, au lancement de l'appli (`#splash`, `web/index.html`). Une fois par lancement, un toucher l'abrège. Le lancement système Android est un fond bleu uni, pour un enchaînement sans flash. |
+| Logo et jingle | Logo ISET centré en haut du splash (SVG en ligne). Jingle original `web/sound/jingle.m4a` (4,75 s, synthétisé par `scripts/jingles.py`) joué au lancement dans l'appli, coupé au toucher. |
 | Pivots | `web/pivots/` : explorateur 3D en direct (curseur, glissement de la poignée). Rendu à la demande (pas de boucle continue), sans antialiasing en mode léger. Mêmes dépendances que poutre/poteau (three.js local). |
 | Note de calcul sur mobile | Les trois colonnes tiennent dans la largeur : marges latérales réduites à 6 px, formule sur plusieurs lignes. Plus de défilement horizontal. |
 | Nervures en mode léger | Barres HA : cylindre simple + texture de relief 128 × 64 px partagée (verrous inclinés, deux nervures longitudinales). Aucune géométrie supplémentaire. |
