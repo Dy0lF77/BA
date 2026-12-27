@@ -6,7 +6,8 @@ Une seule source pour deux usages : le site [calculette.mhenni.tn](https://calcu
 | Outil | Dossier | État |
 |---|---|---|
 | Accueil | `web/index.html` | Prêt |
-| Poutre en flexion simple | `web/poutre/` | Prêt |
+| Poutre (flexion simple, effort tranchant, ELS) | `web/poutre/` | Prêt |
+| Poutre continue | `web/poutre-continue/` | En test |
 | Poteau en compression centrée | `web/poteau/` | Prêt |
 | Semelle isolée | `web/semelle/` | Prototype |
 
@@ -73,4 +74,6 @@ Empreinte SHA-256 attendue (vérifiée par le workflow) :
 
 ## Licence
 
-GPL-3.0. Polices embarquées : Barlow Condensed, Lato, JetBrains Mono (SIL OFL). Moteur 3D : three.js (MIT).
+© 2026 Habib M'henni. Logiciel libre sous licence GNU GPL, version 3 ou ultérieure (texte complet : [LICENSE](LICENSE)). La licence couvre la calculette, pas le livre ni les vidéos du cours.
+
+Polices embarquées : Barlow Condensed, Lato, JetBrains Mono (SIL OFL). Moteur 3D : three.js (MIT).
