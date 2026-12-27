@@ -1,4 +1,5 @@
 """Trois jingles originaux de la Calculette BA, entierement synthetises (aucun echantillon).
+Retenu par Habib : C (web/sound/jingle.m4a). A et B sont gardes comme variantes.
 Reperes de l'image : barres 0,34 a 0,67 s ; 9 cadres de 0,92 a 1,70 s (pas de 0,098 s) ; bascule 1,72 a 2,5 s ; logo a 2,5 s.
 Usage : python3 jingles.py dossier_de_sortie ; puis ramener a -15,5 LUFS et encoder en AAC 128 kb/s (ffmpeg)."""
 import numpy as np, sys, wave
