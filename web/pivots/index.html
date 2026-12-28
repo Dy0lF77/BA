@@ -296,9 +296,9 @@ footer{font-family:var(--f-mono); font-size:12px; color:var(--muted); display:fl
       <fieldset>
         <legend>Aciers</legend>
         <div class="field"><label for="fyk">Nuance</label><div class="in"><select id="fyk"><option value="400">B400 (S400)</option><option value="500" selected>B500 (S500)</option></select></div></div>
-        <div class="field"><label for="gs">γ<sub>s</sub></label><div class="in"><input id="gs" type="number" inputmode="decimal" min="1" max="2" step="0.05" value="1.15"></div></div>
-        <div class="field"><label for="eud">Allongement limite ε<sub>ud</sub></label><div class="in"><input id="eud" type="number" inputmode="decimal" min="3" max="50" step="0.5" value="45"><span class="u">‰</span></div></div>
-        <div class="field"><label for="dh">Rapport d / h</label><div class="in"><input id="dh" type="number" inputmode="decimal" min="0.7" max="0.97" step="0.01" value="0.9"></div></div>
+        <div class="field"><label for="gs">γ<sub>s</sub></label><div class="in"><input id="gs" type="text" inputmode="decimal" value="1,15"></div></div>
+        <div class="field"><label for="eud">Allongement limite ε<sub>ud</sub></label><div class="in"><input id="eud" type="text" inputmode="decimal" value="45"><span class="u">‰</span></div></div>
+        <div class="field"><label for="dh">Rapport d / h</label><div class="in"><input id="dh" type="text" inputmode="decimal" value="0,9"></div></div>
         <p class="hint">ε<sub>ud</sub> = 0,9 ε<sub>uk</sub> = 45 ‰ pour un B500B (ε<sub>uk</sub> = 50 ‰). Sur le schéma 3D, ε_ud est représenté à l’échelle ; les raccourcissements sont donc visuellement plus petits.</p>
       </fieldset>
       <fieldset>
@@ -991,7 +991,8 @@ $("play").addEventListener("click", () => {
 });
 
 function readParams() {
-  const n = (id) => parseFloat(String($(id).value).replace(",", "."));
+  // champs en texte : un type="number" perd la virgule quand le navigateur n'est pas en français
+  const n = (id) => { const v = $(id).value.replace(/\s/g, "").replace(",", "."); return /^(\d+\.?\d*|\.\d+)$/.test(v) ? parseFloat(v) : NaN; };
   const fyk = n("fyk"), gs = n("gs"), eud = n("eud"), dh = n("dh");
   const ok = { gs: gs >= 1 && gs <= 2, dh: dh >= 0.7 && dh <= 0.97 };
   const eyd = fyk / (ok.gs ? gs : 1.15) / ES * 1000;

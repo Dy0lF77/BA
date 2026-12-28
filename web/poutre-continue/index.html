@@ -263,24 +263,24 @@ html.app #print, html.app footer{display:none}
       <fieldset>
         <legend>Travées, entre axes des appuis</legend>
         <div class="field"><label for="n">Nombre de travées</label><div class="in"><select id="n"><option value="2">2</option><option value="3" selected>3</option><option value="4">4</option><option value="5">5</option></select></div></div>
-        <div class="field" data-t="1"><label for="l1">Portée AB</label><div class="in"><input id="l1" type="number" inputmode="decimal" min="0" step="0.05" value="5"><span class="u">m</span></div></div>
-        <div class="field" data-t="2"><label for="l2">Portée BC</label><div class="in"><input id="l2" type="number" inputmode="decimal" min="0" step="0.05" value="5"><span class="u">m</span></div></div>
-        <div class="field" data-t="3"><label for="l3">Portée CD</label><div class="in"><input id="l3" type="number" inputmode="decimal" min="0" step="0.05" value="5"><span class="u">m</span></div></div>
-        <div class="field" data-t="4"><label for="l4">Portée DE</label><div class="in"><input id="l4" type="number" inputmode="decimal" min="0" step="0.05" value="5"><span class="u">m</span></div></div>
-        <div class="field" data-t="5"><label for="l5">Portée EF</label><div class="in"><input id="l5" type="number" inputmode="decimal" min="0" step="0.05" value="5"><span class="u">m</span></div></div>
-        <div class="field"><label for="a">Largeur des appuis a</label><div class="in"><input id="a" type="number" inputmode="decimal" min="0" step="1" value="30"><span class="u">cm</span></div></div>
+        <div class="field" data-t="1"><label for="l1">Portée AB</label><div class="in"><input id="l1" type="text" inputmode="decimal" value="5"><span class="u">m</span></div></div>
+        <div class="field" data-t="2"><label for="l2">Portée BC</label><div class="in"><input id="l2" type="text" inputmode="decimal" value="5"><span class="u">m</span></div></div>
+        <div class="field" data-t="3"><label for="l3">Portée CD</label><div class="in"><input id="l3" type="text" inputmode="decimal" value="5"><span class="u">m</span></div></div>
+        <div class="field" data-t="4"><label for="l4">Portée DE</label><div class="in"><input id="l4" type="text" inputmode="decimal" value="5"><span class="u">m</span></div></div>
+        <div class="field" data-t="5"><label for="l5">Portée EF</label><div class="in"><input id="l5" type="text" inputmode="decimal" value="5"><span class="u">m</span></div></div>
+        <div class="field"><label for="a">Largeur des appuis a</label><div class="in"><input id="a" type="text" inputmode="decimal" value="30"><span class="u">cm</span></div></div>
       </fieldset>
       <fieldset>
         <legend>Section, la même dans toutes les travées</legend>
-        <div class="field"><label for="b">Largeur b<sub>w</sub></label><div class="in"><input id="b" type="number" inputmode="decimal" min="0" step="1" value="25"><span class="u">cm</span></div></div>
-        <div class="field"><label for="h">Hauteur h</label><div class="in"><input id="h" type="number" inputmode="decimal" min="0" step="1" value="40"><span class="u">cm</span></div></div>
-        <div class="field"><label for="c">Enrobage des cadres c</label><div class="in"><input id="c" type="number" inputmode="decimal" min="0" step="0.5" value="3"><span class="u">cm</span></div></div>
+        <div class="field"><label for="b">Largeur b<sub>w</sub></label><div class="in"><input id="b" type="text" inputmode="decimal" value="25"><span class="u">cm</span></div></div>
+        <div class="field"><label for="h">Hauteur h</label><div class="in"><input id="h" type="text" inputmode="decimal" value="40"><span class="u">cm</span></div></div>
+        <div class="field"><label for="c">Enrobage des cadres c</label><div class="in"><input id="c" type="text" inputmode="decimal" value="3"><span class="u">cm</span></div></div>
         <div class="field"><label for="exposure">Classe d'exposition</label><div class="in"><select id="exposure"><option value="XC1" selected>XC1 · sec ou humide en permanence</option><option value="XC2">XC2 · humide, rarement sec</option><option value="XC3">XC3 · humidité modérée</option><option value="XC4">XC4 · alternance humide et sec</option><option value="XD1">XD1 · chlorures, humidité modérée</option><option value="XD2">XD2 · chlorures, humide</option><option value="XD3">XD3 · chlorures, alternance</option></select></div></div>
       </fieldset>
       <fieldset>
         <legend>Charges, les mêmes dans toutes les travées</legend>
-        <div class="field"><label for="g">Charge permanente g</label><div class="in"><input id="g" type="number" inputmode="decimal" min="0" step="0.5" value="18"><span class="u">kN/m</span></div></div>
-        <div class="field"><label for="q">Charge d'exploitation q</label><div class="in"><input id="q" type="number" inputmode="decimal" min="0" step="0.5" value="8"><span class="u">kN/m</span></div></div>
+        <div class="field"><label for="g">Charge permanente g</label><div class="in"><input id="g" type="text" inputmode="decimal" value="18"><span class="u">kN/m</span></div></div>
+        <div class="field"><label for="q">Charge d'exploitation q</label><div class="in"><input id="q" type="text" inputmode="decimal" value="8"><span class="u">kN/m</span></div></div>
         <div class="field"><label for="pp">g comprend le poids propre</label><div class="in"><input id="pp" type="checkbox" checked></div></div>
         <div class="field"><label for="q5">Exploitation du plancher ≤ 5 kN/m²</label><div class="in"><input id="q5" type="checkbox"></div></div>
         <div class="field"><label for="meth">Méthode</label><div class="in"><select id="meth"><option value="auto" selected>Choix automatique</option><option value="forf">Forfaitaire</option><option value="caquot">Caquot</option><option value="min">Caquot minorée</option></select></div></div>
@@ -290,8 +290,8 @@ html.app #print, html.app footer{display:none}
         <legend>Matériaux</legend>
         <div class="field"><label for="concrete">Béton</label><div class="in"><select id="concrete"><option value="C20/25">C20/25</option><option value="C25/30" selected>C25/30</option><option value="C30/37">C30/37</option><option value="C35/45">C35/45</option><option value="C40/50">C40/50</option><option value="C45/55">C45/55</option><option value="C50/60">C50/60</option></select></div></div>
         <div class="field"><label for="steel">Acier longitudinal</label><div class="in"><select id="steel"><option value="400">S 400 B</option><option value="500" selected>S 500 B</option></select></div></div>
-        <div class="field"><label for="gc">γ<sub>c</sub> béton</label><div class="in"><input id="gc" type="number" inputmode="decimal" min="0" step="0.05" value="1.5"></div></div>
-        <div class="field"><label for="gs">γ<sub>s</sub> acier</label><div class="in"><input id="gs" type="number" inputmode="decimal" min="0" step="0.05" value="1.15"></div></div>
+        <div class="field"><label for="gc">γ<sub>c</sub> béton</label><div class="in"><input id="gc" type="text" inputmode="decimal" value="1,5"></div></div>
+        <div class="field"><label for="gs">γ<sub>s</sub> acier</label><div class="in"><input id="gs" type="text" inputmode="decimal" value="1,15"></div></div>
       </fieldset>
       <fieldset>
         <legend>Armatures</legend>
@@ -379,8 +379,20 @@ html.app #print, html.app footer{display:none}
   };
   const METH = { forf: "Forfaitaire", caquot: "Caquot", min: "Caquot minorée" };
 
+  // Nombre saisi : virgule ou point décimal, espaces admis. NaN si le champ est vide ou illisible.
+  // Les champs sont en texte : un type="number" perd la virgule quand le navigateur n'est pas en français (4,2 devient 42).
+  const nombre = (s) => { s = String(s).replace(/\s/g, "").replace(",", "."); return /^-?(\d+\.?\d*|\.\d+)$/.test(s) ? parseFloat(s) : NaN; };
+  const decimaux = () => [...document.querySelectorAll('#form input[inputmode="decimal"]')];
+  const virgules = () => decimaux().forEach((e) => { e.value = e.value.replace(".", ","); });
+  function illisibles(errs) { // un champ facultatif illisible ne doit pas passer pour vide
+    decimaux().filter((e) => e.value.trim() && Number.isNaN(nombre(e.value)) && !e.closest("[hidden]")).forEach((e) => {
+      const box = e.parentElement; if (!box.classList.contains("invalid")) errs.push("Nombre illisible : des chiffres et une virgule, par exemple 4,2.");
+      box.classList.add("invalid");
+    });
+  }
+
   function read() {
-    const v = (id) => parseFloat(String($(id).value).replace(",", ".")), n = +$("n").value;
+    const v = (id) => nombre($(id).value), n = +$("n").value;
     return {
       n, L: Array.from({ length: n }, (_, i) => v("l" + (i + 1))), a: v("a"), b: v("b"), h: v("h"), c: v("c"), exposure: $("exposure").value,
       g: v("g"), q: v("q"), pp: $("pp").checked, q5: $("q5").checked, meth: $("meth").value,
@@ -389,6 +401,7 @@ html.app #print, html.app footer{display:none}
     };
   }
   function validate(I) {
+    decimaux().forEach((e) => e.parentElement.classList.remove("invalid"));
     const errs = [], chk = (id, ok, msg) => { $(id).parentElement.classList.toggle("invalid", !ok); if (!ok) errs.push(msg); };
     I.L.forEach((l, i) => chk("l" + (i + 1), l >= 1 && l <= 20, `La portée ${NOM[i]}${NOM[i + 1]} doit être comprise entre 1 et 20 m.`));
     chk("a", I.a >= 0 && I.a <= 100 && I.a / 100 < Math.min(...I.L) / 2, "La largeur des appuis doit être comprise entre 0 et 100 cm.");
@@ -399,6 +412,7 @@ html.app #print, html.app footer{display:none}
     chk("q", I.q >= 0 && !(I.pp && I.g + I.q <= 0), "La charge d'exploitation doit être positive ou nulle, et la charge totale non nulle.");
     chk("gc", I.gc >= 1 && I.gc <= 2, "γc doit être compris entre 1 et 2.");
     chk("gs", I.gs >= 1 && I.gs <= 2, "γs doit être compris entre 1 et 2.");
+    illisibles(errs);
     return errs;
   }
 
@@ -782,7 +796,7 @@ html.app #print, html.app footer{display:none}
     $("preset").textContent = `Données préremplies${ex ? ` : exercice ${ex}${ch ? ` du chapitre ${ch}` : ""}` : ""}. Calculez d'abord à la main, puis cliquez sur Calculer pour vérifier.`;
     $("preset").hidden = false;
   }
-  prefill(); setLite(); setEtat("saisie");
+  prefill(); virgules(); setLite(); setEtat("saisie");
 })();
 </script>
 </body>
