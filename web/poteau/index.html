@@ -274,20 +274,20 @@ html.app #print, html.app footer{display:none}
           <button type="button" id="shape-rect" aria-pressed="true">Rectangulaire</button>
           <button type="button" id="shape-circ" aria-pressed="false">Circulaire</button>
         </div>
-        <div class="field" data-shape="rect"><label for="b">Petit côté b</label><div class="in"><input id="b" type="number" inputmode="decimal" min="15" max="150" step="1" value="25"><span class="u">cm</span></div></div>
-        <div class="field" data-shape="rect"><label for="h">Grand côté h</label><div class="in"><input id="h" type="number" inputmode="decimal" min="15" max="200" step="1" value="25"><span class="u">cm</span></div></div>
-        <div class="field" data-shape="circ" hidden><label for="D">Diamètre D</label><div class="in"><input id="D" type="number" inputmode="decimal" min="15" max="200" step="1" value="40"><span class="u">cm</span></div></div>
+        <div class="field" data-shape="rect"><label for="b">Petit côté b</label><div class="in"><input id="b" type="text" inputmode="decimal" value="25"><span class="u">cm</span></div></div>
+        <div class="field" data-shape="rect"><label for="h">Grand côté h</label><div class="in"><input id="h" type="text" inputmode="decimal" value="25"><span class="u">cm</span></div></div>
+        <div class="field" data-shape="circ" hidden><label for="D">Diamètre D</label><div class="in"><input id="D" type="text" inputmode="decimal" value="40"><span class="u">cm</span></div></div>
         <div class="seg" role="group" aria-label="Position des armatures">
           <button type="button" id="cov-c" aria-pressed="true">Enrobage</button>
           <button type="button" id="cov-dp" aria-pressed="false">Distance d′</button>
         </div>
-        <div class="field" data-cov="c"><label for="c">Enrobage des cadres c<sub>nom</sub></label><div class="in"><input id="c" type="number" inputmode="decimal" min="1" max="10" step="0.1" value="3"><span class="u">cm</span></div></div>
-        <div class="field" data-cov="dp" hidden><label for="dp">Axe des armatures d′</label><div class="in"><input id="dp" type="number" inputmode="decimal" min="1" max="15" step="0.1" value="4.4"><span class="u">cm</span></div></div>
+        <div class="field" data-cov="c"><label for="c">Enrobage des cadres c<sub>nom</sub></label><div class="in"><input id="c" type="text" inputmode="decimal" value="3"><span class="u">cm</span></div></div>
+        <div class="field" data-cov="dp" hidden><label for="dp">Axe des armatures d′</label><div class="in"><input id="dp" type="text" inputmode="decimal" value="4,4"><span class="u">cm</span></div></div>
       </fieldset>
 
       <fieldset>
         <legend>Flambement</legend>
-        <div class="field"><label for="l">Hauteur libre l</label><div class="in"><input id="l" type="number" inputmode="decimal" min="0.5" max="20" step="0.05" value="3.20"><span class="u">m</span></div></div>
+        <div class="field"><label for="l">Hauteur libre l</label><div class="in"><input id="l" type="text" inputmode="decimal" value="3,20"><span class="u">m</span></div></div>
         <div class="field"><label for="support">Conditions aux limites</label><div class="in"><select id="support">
           <option value="0.7" selected>Ossature contreventée · l₀ = 0,7 l</option>
           <option value="1">Ossature non contreventée · l₀ = l</option>
@@ -297,8 +297,8 @@ html.app #print, html.app footer{display:none}
           <option value="2">Encastré-libre (console) · l₀ = 2 l</option>
           <option value="k">Coefficients k₁, k₂ (EC2 5.8.3.2)</option>
         </select></div></div>
-        <div class="field" data-k hidden><label for="k1">k₁ (tête)</label><div class="in"><input id="k1" type="number" inputmode="decimal" min="0" step="0.05" value="0.10"></div></div>
-        <div class="field" data-k hidden><label for="k2">k₂ (pied)</label><div class="in"><input id="k2" type="number" inputmode="decimal" min="0" step="0.05" value="0.10"></div></div>
+        <div class="field" data-k hidden><label for="k1">k₁ (tête)</label><div class="in"><input id="k1" type="text" inputmode="decimal" value="0,10"></div></div>
+        <div class="field" data-k hidden><label for="k2">k₂ (pied)</label><div class="in"><input id="k2" type="text" inputmode="decimal" value="0,10"></div></div>
       </fieldset>
 
       <fieldset>
@@ -307,10 +307,10 @@ html.app #print, html.app footer{display:none}
           <button type="button" id="mode-gq" aria-pressed="true">Charges G et Q</button>
           <button type="button" id="mode-ned" aria-pressed="false">N<sub>Ed</sub> direct</button>
         </div>
-        <div class="field" data-mode="gq"><label for="ng">Effort permanent N<sub>G</sub></label><div class="in"><input id="ng" type="number" inputmode="decimal" min="0" step="1" value="400"><span class="u unit">kN</span></div></div>
-        <div class="field" data-mode="gq"><label for="nq">Effort d'exploitation N<sub>Q</sub></label><div class="in"><input id="nq" type="number" inputmode="decimal" min="0" step="1" value="173"><span class="u unit">kN</span></div></div>
-        <div class="field" data-mode="gq"><label for="psi2">ψ<sub>2</sub> (quasi-permanent)</label><div class="in"><input id="psi2" type="number" inputmode="decimal" min="0" max="1" step="0.1" value="0.3"></div></div>
-        <div class="field" data-mode="ned" hidden><label for="ned">Effort de calcul N<sub>Ed</sub></label><div class="in"><input id="ned" type="number" inputmode="decimal" min="0" step="1" value="800"><span class="u unit">kN</span></div></div>
+        <div class="field" data-mode="gq"><label for="ng">Effort permanent N<sub>G</sub></label><div class="in"><input id="ng" type="text" inputmode="decimal" value="400"><span class="u unit">kN</span></div></div>
+        <div class="field" data-mode="gq"><label for="nq">Effort d'exploitation N<sub>Q</sub></label><div class="in"><input id="nq" type="text" inputmode="decimal" value="173"><span class="u unit">kN</span></div></div>
+        <div class="field" data-mode="gq"><label for="psi2">ψ<sub>2</sub> (quasi-permanent)</label><div class="in"><input id="psi2" type="text" inputmode="decimal" value="0,3"></div></div>
+        <div class="field" data-mode="ned" hidden><label for="ned">Effort de calcul N<sub>Ed</sub></label><div class="in"><input id="ned" type="text" inputmode="decimal" value="800"><span class="u unit">kN</span></div></div>
         <div class="field"><label for="unit">Unité des efforts</label><div class="in"><select id="unit"><option value="kN" selected>kN</option><option value="t">tonnes (1 t = 10 kN)</option></select></div></div>
       </fieldset>
 
@@ -320,8 +320,8 @@ html.app #print, html.app footer{display:none}
           <option>C20/25</option><option selected>C25/30</option><option>C30/37</option><option>C35/45</option><option>C40/50</option><option>C45/55</option><option>C50/60</option>
         </select></div></div>
         <div class="field"><label for="steel">Acier</label><div class="in"><select id="steel"><option value="400">S 400</option><option value="500" selected>S 500 B</option></select></div></div>
-        <div class="field"><label for="gc">γ<sub>c</sub> béton</label><div class="in"><input id="gc" type="number" inputmode="decimal" min="1" step="0.05" value="1.5"></div></div>
-        <div class="field"><label for="gs">γ<sub>s</sub> acier</label><div class="in"><input id="gs" type="number" inputmode="decimal" min="1" step="0.05" value="1.15"></div></div>
+        <div class="field"><label for="gc">γ<sub>c</sub> béton</label><div class="in"><input id="gc" type="text" inputmode="decimal" value="1,5"></div></div>
+        <div class="field"><label for="gs">γ<sub>s</sub> acier</label><div class="in"><input id="gs" type="text" inputmode="decimal" value="1,15"></div></div>
         <div class="field full"><label for="exposure">Classe d'exposition</label><div class="in"><select id="exposure">
           <option value="XC1" selected>XC1 · sec ou humide en permanence</option>
           <option value="XC2">XC2 · humide, rarement sec</option>
@@ -426,8 +426,20 @@ html.app #print, html.app footer{display:none}
   const FCTK = { 20: 1.5, 25: 1.8, 30: 2.0, 35: 2.2, 40: 2.5, 45: 2.7, 50: 2.9 }; // f_ctk,0,05 (MPa), EC2 tableau 3.1
   let shape = "rect", mode = "gq", cov = "c";
 
+  // Nombre saisi : virgule ou point décimal, espaces admis. NaN si le champ est vide ou illisible.
+  // Les champs sont en texte : un type="number" perd la virgule quand le navigateur n'est pas en français (4,2 devient 42).
+  const nombre = (s) => { s = String(s).replace(/\s/g, "").replace(",", "."); return /^-?(\d+\.?\d*|\.\d+)$/.test(s) ? parseFloat(s) : NaN; };
+  const decimaux = () => [...document.querySelectorAll('#form input[inputmode="decimal"]')];
+  const virgules = () => decimaux().forEach((e) => { e.value = e.value.replace(".", ","); });
+  function illisibles(errs) { // un champ facultatif illisible ne doit pas passer pour vide
+    decimaux().filter((e) => e.value.trim() && Number.isNaN(nombre(e.value)) && !e.closest("[hidden]")).forEach((e) => {
+      const box = e.parentElement; if (!box.classList.contains("invalid")) errs.push("Nombre illisible : des chiffres et une virgule, par exemple 4,2.");
+      box.classList.add("invalid");
+    });
+  }
+
   function read() {
-    const n = (id) => parseFloat(String($(id).value).replace(",", "."));
+    const n = (id) => nombre($(id).value);
     const phi = n("phi"), dp = n("dp"), add = (STIRRUPS[$("stirrup").value].d + phi / 2) / 10; // cm
     return {
       cov, dp, b: n("b"), h: n("h"), D: n("D"), c: cov === "dp" ? Math.round((dp - add) * 1000) / 1000 : n("c"), l: n("l"), support: $("support").value, k1: n("k1"), k2: n("k2"),
@@ -438,6 +450,7 @@ html.app #print, html.app footer{display:none}
   }
 
   function validate(I) {
+    decimaux().forEach((e) => e.parentElement.classList.remove("invalid"));
     const errs = [];
     const chk = (id, ok, msg) => { $(id).parentElement.classList.toggle("invalid", !ok); if (!ok) errs.push(msg); };
     if (shape === "rect") {
@@ -455,6 +468,7 @@ html.app #print, html.app footer{display:none}
       chk("psi2", I.psi2 >= 0 && I.psi2 <= 1, "ψ2 doit être compris entre 0 et 1.");
       if (I.ng + I.nq <= 0) errs.push("Saisissez au moins un effort NG ou NQ.");
     } else chk("ned", I.ned > 0, "NEd doit être strictement positif.");
+    illisibles(errs);
     return errs;
   }
 
@@ -815,6 +829,7 @@ html.app #print, html.app footer{display:none}
       const I = read(), add = (STIRRUPS[I.stirrup].d + I.phi / 2) / 10;
       if (m === "dp" && Number.isFinite(I.c)) $("dp").value = Math.round((I.c + add) * 100) / 100;
       if (m === "c" && Number.isFinite(I.c)) $("c").value = Math.round(I.c * 100) / 100;
+      virgules();
     }
     cov = m;
     $("cov-c").setAttribute("aria-pressed", m === "c"); $("cov-dp").setAttribute("aria-pressed", m === "dp");
@@ -888,7 +903,7 @@ html.app #print, html.app footer{display:none}
     $("preset").textContent = `Données préremplies${ex ? ` : exercice ${ex}${ch ? ` du chapitre ${ch}` : ""}` : ""}. Calculez d'abord à la main, puis cliquez sur Calculer pour vérifier.`;
     $("preset").hidden = false;
   }
-  prefill(); syncK(); setLite(); setEtat("saisie");
+  prefill(); virgules(); syncK(); setLite(); setEtat("saisie");
 })();
 </script>
 

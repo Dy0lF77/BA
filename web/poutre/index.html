@@ -280,16 +280,16 @@ html.app #print, html.app footer{display:none}
       <fieldset>
         <legend>Géométrie de la section</legend>
         <div class="field" ><label for="elem">Élément</label><div class="in"><select id="elem"><option value="rect">Poutre rectangulaire</option><option value="te">Poutre en T</option><option value="nervure">Nervure (une barre, sans cadre)</option><option value="dalle">Dalle portant dans un sens</option></select></div></div>
-        <div class="field" data-elem="dalle"><label for="blarg">Largeur de la dalle <small>(vide : bande de 1 m)</small></label><div class="in"><input id="blarg" type="number" inputmode="decimal" min="0" step="0.05" value=""><span class="u">m</span></div></div>
-        <div class="field" data-elem="rect te nervure"><label for="bw">Largeur b<sub>w</sub></label><div class="in"><input id="bw" type="number" inputmode="decimal" min="5" max="100" step="1" value="30"><span class="u">cm</span></div></div>
-        <div class="field"><label for="h">Hauteur ou épaisseur h</label><div class="in"><input id="h" type="number" inputmode="decimal" min="15" max="150" step="1" value="60"><span class="u">cm</span></div></div>
-        <div class="field"><label for="c">Enrobage c <small>(des cadres, ou des barres sans cadre)</small></label><div class="in"><input id="c" type="number" inputmode="decimal" min="1" max="10" step="0.5" value="3"><span class="u">cm</span></div></div>
-        <div class="field" data-elem="te nervure"><label for="hf">Épaisseur de la table h<sub>f</sub></label><div class="in"><input id="hf" type="number" inputmode="decimal" min="0" step="1" value="15"><span class="u">cm</span></div></div>
+        <div class="field" data-elem="dalle"><label for="blarg">Largeur de la dalle <small>(vide : bande de 1 m)</small></label><div class="in"><input id="blarg" type="text" inputmode="decimal" value=""><span class="u">m</span></div></div>
+        <div class="field" data-elem="rect te nervure"><label for="bw">Largeur b<sub>w</sub></label><div class="in"><input id="bw" type="text" inputmode="decimal" value="30"><span class="u">cm</span></div></div>
+        <div class="field"><label for="h">Hauteur ou épaisseur h</label><div class="in"><input id="h" type="text" inputmode="decimal" value="60"><span class="u">cm</span></div></div>
+        <div class="field"><label for="c">Enrobage c <small>(des cadres, ou des barres sans cadre)</small></label><div class="in"><input id="c" type="text" inputmode="decimal" value="3"><span class="u">cm</span></div></div>
+        <div class="field" data-elem="te nervure"><label for="hf">Épaisseur de la table h<sub>f</sub></label><div class="in"><input id="hf" type="text" inputmode="decimal" value="15"><span class="u">cm</span></div></div>
         <div class="field" data-elem="te nervure"><label for="tbl">Largeur de la table</label><div class="in"><select id="tbl"><option value="beff">beff connue</option><option value="calc">beff à calculer</option></select></div></div>
-        <div class="field" data-elem="te nervure" data-tbl="beff"><label for="beff">Largeur participante b<sub>eff</sub></label><div class="in"><input id="beff" type="number" inputmode="decimal" min="0" step="1" value="120"><span class="u">cm</span></div></div>
-        <div class="field" data-elem="te nervure" data-tbl="calc"><label for="bi1">Débord b<sub>1</sub> <small>(demi-distance libre entre âmes)</small></label><div class="in"><input id="bi1" type="number" inputmode="decimal" min="0" step="1" value="150"><span class="u">cm</span></div></div>
-        <div class="field" data-elem="te nervure" data-tbl="calc"><label for="bi2">Débord b<sub>2</sub> <small>(0 pour une poutre de rive)</small></label><div class="in"><input id="bi2" type="number" inputmode="decimal" min="0" step="1" value="150"><span class="u">cm</span></div></div>
-        <div class="field" data-elem="te nervure" data-tbl="calc"><label for="l0">Distance entre moments nuls ℓ<sub>0</sub> <small>(vide : ℓ<sub>0</sub> = L)</small></label><div class="in"><input id="l0" type="number" inputmode="decimal" min="0" step="0.1" value=""><span class="u">m</span></div></div>
+        <div class="field" data-elem="te nervure" data-tbl="beff"><label for="beff">Largeur participante b<sub>eff</sub></label><div class="in"><input id="beff" type="text" inputmode="decimal" value="120"><span class="u">cm</span></div></div>
+        <div class="field" data-elem="te nervure" data-tbl="calc"><label for="bi1">Débord b<sub>1</sub> <small>(demi-distance libre entre âmes)</small></label><div class="in"><input id="bi1" type="text" inputmode="decimal" value="150"><span class="u">cm</span></div></div>
+        <div class="field" data-elem="te nervure" data-tbl="calc"><label for="bi2">Débord b<sub>2</sub> <small>(0 pour une poutre de rive)</small></label><div class="in"><input id="bi2" type="text" inputmode="decimal" value="150"><span class="u">cm</span></div></div>
+        <div class="field" data-elem="te nervure" data-tbl="calc"><label for="l0">Distance entre moments nuls ℓ<sub>0</sub> <small>(vide : ℓ<sub>0</sub> = L)</small></label><div class="in"><input id="l0" type="text" inputmode="decimal" value=""><span class="u">m</span></div></div>
         <div class="field"><label for="exposure">Classe d'exposition</label><div class="in"><select id="exposure">
           <option value="XC1" selected>XC1 · sec ou humide en permanence</option>
           <option value="XC2">XC2 · humide, rarement sec</option>
@@ -308,25 +308,25 @@ html.app #print, html.app footer{display:none}
           <button type="button" id="mode-pu" aria-pressed="false">p<sub>Ed</sub></button>
           <button type="button" id="mode-moments" aria-pressed="false">M et V</button>
         </div>
-        <div class="field" data-mode="charges"><label for="g">Charge permanente g</label><div class="in"><input id="g" type="number" inputmode="decimal" min="0" step="0.5" value="20"><span class="u">kN/m</span></div></div>
+        <div class="field" data-mode="charges"><label for="g">Charge permanente g</label><div class="in"><input id="g" type="text" inputmode="decimal" value="20"><span class="u">kN/m</span></div></div>
         <div class="field" data-mode="charges"><label for="ppi">g comprend le poids propre</label><div class="in"><input id="ppi" type="checkbox"></div></div>
-        <div class="field" data-mode="charges"><label for="q">Charge d'exploitation q</label><div class="in"><input id="q" type="number" inputmode="decimal" min="0" step="0.5" value="5"><span class="u">kN/m</span></div></div>
-        <div class="field" data-mode="pu" hidden><label for="p">Charge répartie p<sub>Ed</sub> <small>(ELU)</small></label><div class="in"><input id="p" type="number" inputmode="decimal" min="0" step="0.5" value="80"><span class="u">kN/m</span></div></div>
-        <div class="field" data-mode="pu" data-elem="rect te nervure" hidden><label for="fed">Charge concentrée F<sub>Ed</sub> <small>(ELU)</small></label><div class="in"><input id="fed" type="number" inputmode="decimal" min="0" step="1" value="0"><span class="u">kN</span></div></div>
-        <div class="field" data-mode="pu" data-elem="rect te nervure" hidden><label for="xf">Distance de F<sub>Ed</sub> à l'axe de l'appui</label><div class="in"><input id="xf" type="number" inputmode="decimal" min="0" step="0.05" value="0.9"><span class="u">m</span></div></div>
-        <div class="field" data-mode="charges pu"><label for="L">Portée entre axes L</label><div class="in"><input id="L" type="number" inputmode="decimal" min="1" max="20" step="0.1" value="6"><span class="u">m</span></div></div>
-        <div class="field" data-mode="charges pu"><label for="a">Largeur des appuis a</label><div class="in"><input id="a" type="number" inputmode="decimal" min="0" max="100" step="1" value="30"><span class="u">cm</span></div></div>
+        <div class="field" data-mode="charges"><label for="q">Charge d'exploitation q</label><div class="in"><input id="q" type="text" inputmode="decimal" value="5"><span class="u">kN/m</span></div></div>
+        <div class="field" data-mode="pu" hidden><label for="p">Charge répartie p<sub>Ed</sub> <small>(ELU)</small></label><div class="in"><input id="p" type="text" inputmode="decimal" value="80"><span class="u">kN/m</span></div></div>
+        <div class="field" data-mode="pu" data-elem="rect te nervure" hidden><label for="fed">Charge concentrée F<sub>Ed</sub> <small>(ELU)</small></label><div class="in"><input id="fed" type="text" inputmode="decimal" value="0"><span class="u">kN</span></div></div>
+        <div class="field" data-mode="pu" data-elem="rect te nervure" hidden><label for="xf">Distance de F<sub>Ed</sub> à l'axe de l'appui</label><div class="in"><input id="xf" type="text" inputmode="decimal" value="0,9"><span class="u">m</span></div></div>
+        <div class="field" data-mode="charges pu"><label for="L">Portée entre axes L</label><div class="in"><input id="L" type="text" inputmode="decimal" value="6"><span class="u">m</span></div></div>
+        <div class="field" data-mode="charges pu"><label for="a">Largeur des appuis a</label><div class="in"><input id="a" type="text" inputmode="decimal" value="30"><span class="u">cm</span></div></div>
         <p class="hint" data-mode="charges">Poutre sur deux appuis simples, charges uniformément réparties. Le poids propre (25 b<sub>w</sub> h) est ajouté, sauf si la case est cochée ; celui de la table d'une section en T se compte dans g.</p>
         <p class="hint" data-elem="dalle">Dalle : les charges sont par m², les moments et les efforts tranchants par mètre de largeur.</p>
         <div class="field" data-mode="charges"><label for="psi2">Usage (coefficient ψ<sub>2</sub>)</label><div class="in"><select id="psi2"><option value="0.3">A, B · habitation, bureaux : 0,3</option><option value="0.6">C, D · réunion, commerces : 0,6</option><option value="0.8">E · stockage : 0,8</option><option value="0">Toiture inaccessible : 0</option></select></div></div>
         
         <p class="hint" data-mode="pu" hidden>Poutre sur deux appuis simples. p<sub>Ed</sub> comprend le poids propre. La distance de F<sub>Ed</sub> se mesure depuis l'appui le plus proche, noté A ; laissez F<sub>Ed</sub> = 0 s'il n'y a pas de charge concentrée.</p>
-        <div class="field" data-mode="moments" hidden><label for="med">Moment ELU M<sub>Ed</sub></label><div class="in"><input id="med" type="number" inputmode="decimal" min="0" step="1" value="150"><span class="u">kN·m</span></div></div>
-        <div class="field" data-mode="moments" hidden><label for="ved">Effort tranchant au nu V<sub>Ed</sub></label><div class="in"><input id="ved" type="number" inputmode="decimal" min="0" step="1" value="100"><span class="u">kN</span></div></div>
-        <div class="field" data-mode="moments" hidden><label for="vedd">V<sub>Ed</sub> à la distance d du nu <small>(facultatif)</small></label><div class="in"><input id="vedd" type="number" inputmode="decimal" min="0" step="1" value=""><span class="u">kN</span></div></div>
-        <div class="field" data-mode="pu moments" hidden><label for="mser">Moment ELS caractéristique M<sub>car</sub> <small>(facultatif, sauf XD)</small></label><div class="in"><input id="mser" type="number" inputmode="decimal" min="0" step="1" value=""><span class="u">kN·m</span></div></div>
-        <div class="field" data-mode="pu moments" hidden><label for="mqp">Moment quasi-permanent M<sub>qp</sub> <small>(facultatif)</small></label><div class="in"><input id="mqp" type="number" inputmode="decimal" min="0" step="1" value=""><span class="u">kN·m</span></div></div>
-        <div class="field" data-mode="moments" hidden><label for="lfl">Portée L pour la flèche <small>(facultatif)</small></label><div class="in"><input id="lfl" type="number" inputmode="decimal" min="0" step="0.1" value=""><span class="u">m</span></div></div>
+        <div class="field" data-mode="moments" hidden><label for="med">Moment ELU M<sub>Ed</sub></label><div class="in"><input id="med" type="text" inputmode="decimal" value="150"><span class="u">kN·m</span></div></div>
+        <div class="field" data-mode="moments" hidden><label for="ved">Effort tranchant au nu V<sub>Ed</sub></label><div class="in"><input id="ved" type="text" inputmode="decimal" value="100"><span class="u">kN</span></div></div>
+        <div class="field" data-mode="moments" hidden><label for="vedd">V<sub>Ed</sub> à la distance d du nu <small>(facultatif)</small></label><div class="in"><input id="vedd" type="text" inputmode="decimal" value=""><span class="u">kN</span></div></div>
+        <div class="field" data-mode="pu moments" hidden><label for="mser">Moment ELS caractéristique M<sub>car</sub> <small>(facultatif, sauf XD)</small></label><div class="in"><input id="mser" type="text" inputmode="decimal" value=""><span class="u">kN·m</span></div></div>
+        <div class="field" data-mode="pu moments" hidden><label for="mqp">Moment quasi-permanent M<sub>qp</sub> <small>(facultatif)</small></label><div class="in"><input id="mqp" type="text" inputmode="decimal" value=""><span class="u">kN·m</span></div></div>
+        <div class="field" data-mode="moments" hidden><label for="lfl">Portée L pour la flèche <small>(facultatif)</small></label><div class="in"><input id="lfl" type="text" inputmode="decimal" value=""><span class="u">m</span></div></div>
         <div class="field" data-mode="moments" hidden><label for="kfl">Système structural</label><div class="in"><select id="kfl"><option value="1">Appuis simples : K = 1,0</option><option value="1.3">Travée de rive continue : K = 1,3</option><option value="1.5">Travée intermédiaire : K = 1,5</option><option value="0.4">Console : K = 0,4</option></select></div></div>
         <div class="field"><label for="clo">Porte des cloisons fragiles</label><div class="in"><input id="clo" type="checkbox"></div></div>
       </fieldset>
@@ -337,8 +337,8 @@ html.app #print, html.app footer{display:none}
           <option>C20/25</option><option selected>C25/30</option><option>C30/37</option><option>C35/45</option><option>C40/50</option><option>C45/55</option><option>C50/60</option>
         </select></div></div>
         <div class="field"><label for="steel">Acier longitudinal</label><div class="in"><select id="steel"><option value="400">S 400 B</option><option value="500" selected>S 500 B</option></select></div></div>
-        <div class="field"><label for="gc">γ<sub>c</sub> béton</label><div class="in"><input id="gc" type="number" inputmode="decimal" min="1" step="0.05" value="1.5"></div></div>
-        <div class="field"><label for="gs">γ<sub>s</sub> acier</label><div class="in"><input id="gs" type="number" inputmode="decimal" min="1" step="0.05" value="1.15"></div></div>
+        <div class="field"><label for="gc">γ<sub>c</sub> béton</label><div class="in"><input id="gc" type="text" inputmode="decimal" value="1,5"></div></div>
+        <div class="field"><label for="gs">γ<sub>s</sub> acier</label><div class="in"><input id="gs" type="text" inputmode="decimal" value="1,15"></div></div>
       </fieldset>
 
       <fieldset>
@@ -467,8 +467,20 @@ html.app #print, html.app footer{display:none}
   };
   let mode = "charges";
 
+  // Nombre saisi : virgule ou point décimal, espaces admis. NaN si le champ est vide ou illisible.
+  // Les champs sont en texte : un type="number" perd la virgule quand le navigateur n'est pas en français (4,2 devient 42).
+  const nombre = (s) => { s = String(s).replace(/\s/g, "").replace(",", "."); return /^-?(\d+\.?\d*|\.\d+)$/.test(s) ? parseFloat(s) : NaN; };
+  const decimaux = () => [...document.querySelectorAll('#form input[inputmode="decimal"]')];
+  const virgules = () => decimaux().forEach((e) => { e.value = e.value.replace(".", ","); });
+  function illisibles(errs) { // un champ facultatif illisible ne doit pas passer pour vide
+    decimaux().filter((e) => e.value.trim() && Number.isNaN(nombre(e.value)) && !e.closest("[hidden]")).forEach((e) => {
+      const box = e.parentElement; if (!box.classList.contains("invalid")) errs.push("Nombre illisible : des chiffres et une virgule, par exemple 4,2.");
+      box.classList.add("invalid");
+    });
+  }
+
   function read() {
-    const n = (id) => parseFloat(String($(id).value).replace(",", "."));
+    const n = (id) => nombre($(id).value);
     const I = {
       elem: $("elem").value, hf: n("hf"), tbl: $("tbl").value, beff: n("beff"), bi1: n("bi1"), bi2: n("bi2"), l0: n("l0"), blarg: n("blarg"),
       psi2: n("psi2"), mqp: n("mqp"), lfl: n("lfl"), kfl: n("kfl"), clo: $("clo").checked, esp: $("esp").value,
@@ -489,6 +501,7 @@ html.app #print, html.app footer{display:none}
   }
 
   function validate(I) {
+    decimaux().forEach((e) => e.parentElement.classList.remove("invalid"));
     const errs = [];
     const chk = (id, ok, msg) => { $(id).parentElement.classList.toggle("invalid", !ok); if (!ok) errs.push(msg); };
     const lmin = I.elem === "nervure" ? 5 : 10;
@@ -529,6 +542,7 @@ html.app #print, html.app footer{display:none}
       chk("mser", xd ? I.mser > 0 && I.mser <= M : !(I.mser <= 0) && !(I.mser > M), xd ? "En classe XD, Mcar est nécessaire : positif et inférieur à MEd." : "Mcar doit être positif et inférieur à MEd.");
       chk("mqp", !(I.mqp <= 0) && !(I.mqp > (I.mser > 0 ? I.mser : M)), "Mqp doit être positif et inférieur à Mcar.");
     }
+    illisibles(errs);
     return errs;
   }
 
@@ -1335,7 +1349,7 @@ html.app #print, html.app footer{display:none}
     rect: { bw: 30, h: 60, c: 3, phi: 16, g: 20, q: 5, L: 6, a: 30, ppi: false }, te: { bw: 25, h: 50, c: 3, hf: 15, tbl: "beff", beff: 120, phi: 16, g: 20, q: 14, L: 6, a: 30, ppi: false },
     nervure: { bw: 7, h: 21, c: 2.5, hf: 5, tbl: "calc", bi1: 13, bi2: 13, l0: "", phi: 14, g: 2, q: 0.5, L: 4.5, a: 20, ppi: true }, dalle: { blarg: "", h: 15, c: 2.5, phi: 10, g: 1.5, q: 2.5, L: 3.5, a: 20, ppi: false }
   };
-  function setElem() { Object.entries(DEPART[$("elem").value]).forEach(([k, v]) => { if (typeof v === "boolean") $(k).checked = v; else $(k).value = v; }); champs(); }
+  function setElem() { Object.entries(DEPART[$("elem").value]).forEach(([k, v]) => { if (typeof v === "boolean") $(k).checked = v; else $(k).value = v; }); virgules(); champs(); }
 
   function setMode(m) {
     mode = m;
@@ -1405,7 +1419,7 @@ html.app #print, html.app footer{display:none}
     $("preset").textContent = `Données préremplies${ex ? ` : exercice ${ex}${ch ? ` du chapitre ${ch}` : ""}` : ""}. Calculez d'abord à la main, puis cliquez sur Calculer pour vérifier.`;
     $("preset").hidden = false;
   }
-  setMode("charges"); prefill(); setLite(); setEtat("saisie");
+  setMode("charges"); prefill(); virgules(); setLite(); setEtat("saisie");
 })();
 </script>
 
