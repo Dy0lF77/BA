@@ -9,7 +9,7 @@ Une seule source pour deux usages : le site [calculette.mhenni.tn](https://calcu
 | Poutre (flexion simple, effort tranchant, ELS) | `web/poutre/` | Prêt |
 | Poutre continue | `web/poutre-continue/` | En test |
 | Poteau en compression centrée | `web/poteau/` | Prêt |
-| Semelle isolée | `web/semelle/` | Prototype |
+| Semelle isolée ou filante | `web/semelle/` | En test |
 
 ## Récupérer l'APK
 
