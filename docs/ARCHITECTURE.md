@@ -57,7 +57,7 @@ Constat sur le prototype : chaque frappe relançait le calcul et reconstruisait 
 1. **Prototype** (fait) : 3 outils hors ligne, APK compilé par GitHub.
 1. **Interface mobile** (fait) : bouton Calculer, deux écrans, 3D à la demande.
 2. **Confort mobile** : barre d'état aux couleurs de l'appli, partage de la note de calcul en PDF (plugin Share), mémorisation des dernières saisies.
-3. **Nouveaux outils** : armatures transversales, poutre continue, descente de charges. Les pivots sont intégrés (`web/pivots/`, hors ligne).
+3. **Nouveaux outils** : descente de charges. L'effort tranchant (cadres, répartition) est traité par l'outil Poutre, sans page à part. Les pivots sont intégrés (`web/pivots/`, hors ligne).
 4. **Calculs partagés** : extraire les formules EC2 dans un module JS commun (`web/lib/ec2.js`) testé automatiquement contre les exercices du cours.
 5. **Diffusion** : Release GitHub par version, puis éventuellement F-Droid ou Play Store.
 6. **Site** : déploiement automatique de `web/` vers cPanel (FTP) depuis GitHub Actions.
